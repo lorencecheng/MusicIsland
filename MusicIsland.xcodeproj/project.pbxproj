@@ -13,6 +13,10 @@
 			isa = PBXBuildFile;
 			fileRef = a1b2c3d4e5f6a7b8c9d0e1f2;
 		};
+		e2f3a4b5c6d7e8f9a0b1c2d3 /* CarModeView.swift in MusicIsland Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = d1e2f3a4b5c6d7e8f9a0b1c2;
+		};
 		4d153cc046dbf59977e1cc1e /* LyricModels.swift in MusicIsland Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = cabde1f12d4ef8b11db47056;
@@ -239,6 +243,7 @@
 				134c9292edec9b9115974806,
 				1ebca6b6ed45891a2ab58770,
 				38d6a6d413200b05d6de613a,
+				d1e2f3a4b5c6d7e8f9a0b1c2,
 				c89932179d1873d7002ecb51,
 				57424e1f8ca1f3ba9628fcb3,
 				e78986cd17aa49859d0eb3cc,
@@ -282,6 +287,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = "LiveActivityIntents.swift";
+			sourceTree = "<group>";
+		};
+		d1e2f3a4b5c6d7e8f9a0b1c2 /* CarModeView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "CarModeView.swift";
 			sourceTree = "<group>";
 		};
 		2383ad01fd2542da6e5d706b /* LyricsActivityAttributes.swift */ = {
@@ -493,6 +504,7 @@
 				766c8d0e97c05c6eb16802eb,
 				2334f0f61c482a1d5b12dbdf,
 				b2c3d4e5f6a7b8c9d0e1f2a3,
+				e2f3a4b5c6d7e8f9a0b1c2d3,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -646,7 +658,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
 				CODE_SIGN_ENTITLEMENTS = "MusicIsland/MusicIsland.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "3";
+				CURRENT_PROJECT_VERSION = "4";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIsland/Info.plist";
@@ -670,7 +682,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
 				CODE_SIGN_ENTITLEMENTS = "MusicIsland/MusicIsland.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "3";
+				CURRENT_PROJECT_VERSION = "4";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIsland/Info.plist";
@@ -693,7 +705,7 @@
 				APPLICATION_EXTENSION_API_ONLY = "YES";
 				CODE_SIGN_ENTITLEMENTS = "MusicIslandLiveActivity/MusicIslandLiveActivity.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "3";
+				CURRENT_PROJECT_VERSION = "4";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIslandLiveActivity/Info.plist";
@@ -717,7 +729,7 @@
 				APPLICATION_EXTENSION_API_ONLY = "YES";
 				CODE_SIGN_ENTITLEMENTS = "MusicIslandLiveActivity/MusicIslandLiveActivity.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "3";
+				CURRENT_PROJECT_VERSION = "4";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIslandLiveActivity/Info.plist";
