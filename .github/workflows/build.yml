@@ -50,7 +50,7 @@ jobs:
       - name: 静态自检（第一道闸）
         # 本仓库经 GitHub 文本通道推送，不含二进制截图 PNG；--skip-shots 只跳过 PNG 产物校验，
         # 代码骨架 / 契约 / 工作流 / scheme / preview.html 文本源仍全量校验。
-        run: python3 tools/check_project.py --skip-shots
+        run: set -o pipefail; python3 tools/check_project.py --skip-shots 2>&1 | tee "$RUNNER_TEMP/check.log"
 
       - name: 打印工具链版本
         run: |
@@ -123,6 +123,45 @@ jobs:
           cp -R "$APP_PATH" dist/Payload/
           (cd dist && zip -qry MusicIsland-unsigned.ipa Payload)
           unzip -l dist/MusicIsland-unsigned.ipa | head -60
+
+      - name: 失败诊断（annotation 形式，公开仓库免登录可读）
+        if: failure()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, re
+          tmp = os.environ.get("RUNNER_TEMP", "/tmp")
+          names = ["check.log", "archive.log", "package.log"]
+          chunks = []
+          for name in names:
+              path = os.path.join(tmp, name)
+              if os.path.exists(path):
+                  chunks.append((name, open(path, encoding="utf-8", errors="replace").read()))
+          pat = re.compile(r"(error:|fatal error:|xcodebuild: error|\[FAIL\]|FAILED|failed|Unable to|not found|No such file|does not exist|unrecognized|unknown)", re.I)
+          hits = []
+          for name, text in chunks:
+              for i, line in enumerate(text.splitlines(), 1):
+                  line = line.strip()
+                  if line and pat.search(line) and not line.startswith("##[group]"):
+                      hits.append("%s:%d: %s" % (name, i, line[:260]))
+          print("diag hits:", len(hits))
+          def esc(v):
+              return v.replace("%", "%25").replace("\r", "").replace("\n", " ")
+          for h in hits[:8]:
+              print("::error tel=diag::" + esc(h))
+          if not hits:
+              print("::error tel=diag::没有匹配到错误行；已捕获日志：%s" % ([n for n, _ in chunks] or "无"))
+          summary = ["### 失败诊断", "", "匹配到 %d 条疑似错误行" % len(hits), "", "```"]
+          summary += hits[:60] or ["(无匹配)"]
+          summary += ["```"]
+          path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if path:
+              with open(path, "a", encoding="utf-8") as fh:
+                  fh.write("\n".join(summary) + "\n")
+          for name, text in chunks:
+              print("=== %s (last 40 lines) ===" % name)
+              print("\n".join(text.splitlines()[-40:]))
+          PY
 
       - name: 上传 IPA 构件
         uses: actions/upload-artifact@v4
