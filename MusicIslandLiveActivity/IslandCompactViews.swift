@@ -19,15 +19,15 @@ struct IslandCompactLeading: View {
     let state: LyricsActivityAttributes.ContentState
 
     var body: some View {
-        TimelineView(.periodic(from: state.anchorDate, by: 1.0)) { timeline in
-            Text(LyricTimeline.compactSnippet(state: state, at: timeline.date, maxChars: 7))
-                .font(Typography.onBlack(size: 13.5, weight: .semibold))
-                .foregroundColor(Color.white.opacity(0.94))
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: 96, alignment: .leading)
-        }
+        // v1.7：灵动岛紧凑区左侧可用宽度只有约 36–44pt，7 个字（≈95pt）会被系统裁掉；
+        // 改成 3 字步进窗 + 紧凑宽度上限，确保不展开时也能看到当前句在滚动。
+        Text(LyricTimeline.compactSnippet(state: state, at: Date(), maxChars: 3))
+            .font(Typography.onBlack(size: 13, weight: .semibold))
+            .foregroundColor(Color.white.opacity(0.96))
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .minimumScaleFactor(0.72)
+            .frame(maxWidth: 44, alignment: .leading)
     }
 }
 
@@ -49,18 +49,29 @@ struct IslandMinimal: View {
     let state: LyricsActivityAttributes.ContentState
 
     var body: some View {
-        TimelineView(.periodic(from: state.anchorDate, by: 1.0)) { timeline in
-            let progress = state.progress(at: timeline.date)
-            ZStack {
-                ArtworkThumb(state: state, size: 24, cornerRadius: 12)
-                Circle()
-                    .stroke(Color.white.opacity(0.22), lineWidth: 2)
-                Circle()
-                    .trim(from: 0, to: max(0.02, progress))
-                    .stroke(IslandColors.accent, style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
+        let now = Date()
+        let progress = state.progress(at: now)
+        // 极简态只剩一个圆片（多活动并存时可能被降级到这里）：不能只放封面，
+        // 叠一个 2 字歌词窗口，至少让用户看到当前句在推进，而不是误以为没有歌词。
+        let snippet = LyricTimeline.compactSnippet(state: state, at: now, maxChars: 2)
+        ZStack {
+            ArtworkThumb(state: state, size: 24, cornerRadius: 12)
+                .overlay(Color.black.opacity(0.38).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)))
+            if !snippet.isEmpty {
+                Text(snippet)
+                    .font(.system(size: 10.5, weight: .bold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .shadow(color: Color.black.opacity(0.9), radius: 2, x: 0, y: 0)
             }
-            .frame(width: 29, height: 29)
+            Circle()
+                .stroke(Color.white.opacity(0.22), lineWidth: 2)
+            Circle()
+                .trim(from: 0, to: max(0.02, progress))
+                .stroke(IslandColors.accent, style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
+                .rotationEffect(.degrees(-90))
         }
+        .frame(width: 29, height: 29)
     }
 }
