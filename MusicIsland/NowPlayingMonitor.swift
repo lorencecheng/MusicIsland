@@ -234,7 +234,15 @@ final class NowPlayingMonitor {
             || musicState == .seekingBackward
         let infoFallbackPlaying = musicState == .stopped && infoPlaybackState == .playing
         let remoteSaysPlaying = remoteUsable && remoteRate > 0.01
-        let isPlaying = remoteSaysPlaying || rawAdvanced || stateSaysPlaying || infoFallbackPlaying
+        // 显式暂停证据：player.playbackState == .paused/.interrupted，或 MediaRemote 明确 rate=0。
+        // 注意：后台时 playbackState 可能是 .stopped（不可靠），不能当暂停；靠 rawStalled 兜底判播放。
+        let explicitPause = musicState == .paused
+            || musicState == .interrupted
+            || (remoteUsable && remoteRate <= 0.01)
+        // 后台 currentPlaybackTime 停住但墙钟在走：视作仍在播放，由连续性锚点续推，避免整卡冻结。
+        let rawStalled = !explicitPause && rawTime > 0.5 && rawRepeated
+            && now.timeIntervalSince(lastRawChangeAt) > 1.5
+        let isPlaying = remoteSaysPlaying || rawAdvanced || stateSaysPlaying || rawStalled || infoFallbackPlaying
 
         let infoDerived = resolveInfoDerived(
             elapsed: infoElapsed,
@@ -255,7 +263,7 @@ final class NowPlayingMonitor {
 
         // 「冻结」：原始读数与上次完全相同，但墙钟已走过 >1.5s（后台时 currentPlaybackTime 会停住）。
         let rawFrozen: Bool = {
-            guard isPlaying, rawTime > 0.5, rawRepeated else { return false }
+            guard rawStalled, rawTime > 0.5, rawRepeated else { return false }
             return now.timeIntervalSince(lastRawChangeAt) > 1.5
         }()
         // 「补间」：原始读数暂时没变（正常量化 0.5~1s，或后台冻结），但连续性锚点已在往前走 → 用锚点推进，不重置。
@@ -575,7 +583,7 @@ final class NowPlayingMonitor {
         }
     }
 
-    /// 最后兜底：iTunes Search API 按「歌名 + 歌手」取 300px 封面。
+    /// 最后兜底：iTunes Search API 按「歌名 + 歌手」取 300px 封面；失败再查网易云搜索 + 歌曲详情。
     /// 仅在系统三个来源全拿不到封面时触发，同一首歌只尝试一次；失败静默保持占位。
     private func requestExternalArtwork(title: String, artist: String, trackKey: String) {
         guard !artworkFetchKeys.contains(trackKey) else { return }
@@ -596,23 +604,108 @@ final class NowPlayingMonitor {
             guard let data,
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let results = json["results"] as? [[String: Any]],
-                  !results.isEmpty else { return }
+                  !results.isEmpty else {
+                Task { @MainActor [weak self] in
+                    self?.fetchNeteaseArtwork(title: title, artist: artist, trackKey: trackKey)
+                }
+                return
+            }
             let normalizedTitle = TrackSnapshot.normalize(title)
             let picked = results.first(where: {
                 TrackSnapshot.normalize(($0["trackName"] as? String) ?? "") == normalizedTitle
             }) ?? results[0]
-            guard let artwork100 = picked["artworkUrl100"] as? String else { return }
+            guard let artwork100 = picked["artworkUrl100"] as? String else {
+                Task { @MainActor [weak self] in
+                    self?.fetchNeteaseArtwork(title: title, artist: artist, trackKey: trackKey)
+                }
+                return
+            }
             let artwork300 = artwork100.replacingOccurrences(of: "100x100bb", with: "300x300bb")
             guard let artworkURL = URL(string: artwork300) else { return }
 
             URLSession.shared.dataTask(with: artworkURL) { [weak self] imageData, _, _ in
-                guard let imageData, !imageData.isEmpty else { return }
+                guard let imageData, !imageData.isEmpty else {
+                    Task { @MainActor [weak self] in
+                        self?.fetchNeteaseArtwork(title: title, artist: artist, trackKey: trackKey)
+                    }
+                    return
+                }
                 Task { @MainActor [weak self] in
-                    guard let self else { return }
-                    self.fetchedArtwork[trackKey] = imageData
-                    self.refresh()
+                    self?.applyExternalArtwork(imageData, trackKey: trackKey)
                 }
             }.resume()
+        }.resume()
+    }
+
+    /// iTunes 找不到（例如部分港台旧歌）时的第二兜底：网易云搜索匹配同歌名/歌手 → 歌曲详情 → 专辑封面 300px。
+    private func fetchNeteaseArtwork(title: String, artist: String, trackKey: String) {
+        let keyword = "\(title) \(artist)".trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !keyword.isEmpty,
+              let encoded = keyword.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+              let url = URL(string: "https://music.163.com/api/search/get/web?s=\(encoded)&type=1&limit=5&offset=0") else { return }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 8
+        request.setValue("https://music.163.com/", forHTTPHeaderField: "Referer")
+        request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148", forHTTPHeaderField: "User-Agent")
+
+        URLSession.shared.dataTask(with: request) { [weak self] data, _, _ in
+            guard let data,
+                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let result = json["result"] as? [String: Any],
+                  let songs = result["songs"] as? [[String: Any]],
+                  !songs.isEmpty else { return }
+            let normalizedTitle = TrackSnapshot.normalize(title)
+            let normalizedArtist = TrackSnapshot.normalize(artist)
+            var fallbackId: Int?
+            var pickedId: Int?
+            for song in songs {
+                guard let sid = (song["id"] as? NSNumber)?.intValue else { continue }
+                if fallbackId == nil { fallbackId = sid }
+                let name = (song["name"] as? String) ?? ""
+                let artists = (song["artists"] as? [[String: Any]])?
+                    .compactMap { $0["name"] as? String }
+                    .joined(separator: "/") ?? ""
+                let nt = TrackSnapshot.normalize(name)
+                let na = TrackSnapshot.normalize(artists)
+                let titleMatch = nt == normalizedTitle || nt.contains(normalizedTitle) || normalizedTitle.contains(nt)
+                let artistMatch = normalizedArtist.isEmpty || na.isEmpty || na.contains(normalizedArtist) || normalizedArtist.contains(na)
+                if titleMatch && artistMatch {
+                    pickedId = sid
+                    break
+                }
+            }
+            guard let songId = pickedId ?? fallbackId,
+                  let detailURL = URL(string: "https://music.163.com/api/song/detail?id=\(songId)&ids=%5B\(songId)%5D") else { return }
+            var detailRequest = request
+            detailRequest.url = detailURL
+            Self.fetchData(detailRequest) { detailData in
+                guard let detailData,
+                      let detailJSON = try? JSONSerialization.jsonObject(with: detailData) as? [String: Any],
+                      let detailSongs = detailJSON["songs"] as? [[String: Any]],
+                      let first = detailSongs.first,
+                      let album = first["album"] as? [String: Any],
+                      let pic = album["picUrl"] as? String,
+                      !pic.isEmpty else { return }
+                let sized = pic.contains("?") ? pic : pic + "?param=300y300"
+                guard let picURL = URL(string: sized) else { return }
+                Self.fetchData(URLRequest(url: picURL)) { imageData in
+                    guard let imageData, !imageData.isEmpty else { return }
+                    Task { @MainActor [weak self] in
+                        self?.applyExternalArtwork(imageData, trackKey: trackKey)
+                    }
+                }
+            }
+        }.resume()
+    }
+
+    private func applyExternalArtwork(_ imageData: Data, trackKey: String) {
+        fetchedArtwork[trackKey] = imageData
+        refresh()
+    }
+
+    private nonisolated static func fetchData(_ request: URLRequest, completion: @escaping (Data?) -> Void) {
+        URLSession.shared.dataTask(with: request) { data, _, _ in
+            completion(data)
         }.resume()
     }
 
