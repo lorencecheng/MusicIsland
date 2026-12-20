@@ -55,5 +55,5 @@
 6. 底部时间被圆角裁切 → 卡片禁固定 minHeight，底部实内边距 ≥12pt。
 7. 封面占位 → 外部封面兜底链（iTunes→网易云）+ 字节指纹去重补推，禁一次性门闩。
 8. 小组件实时性预期管理 → 交付说明必须写明系统预算限制（黑屏/挂起显示最近快照，App 活着会追）。
-9. 可用性守卫必须以 Apple 文档实际标注为准（isDynamicIslandLimitedInWidth 实为 iOS 27.0+，非 26），不得凭调研印象写版本；新 SDK API 用 #if compiler 条件编译兜底旧工具链，CI 选最新 Xcode，旧编译器回退不阻断出包并如实标注。
+9. 可用性守卫必须以 Apple 文档实际标注为准（isDynamicIslandLimitedInWidth 实为 iOS 27.0+，非 26），不得凭调研印象写版本。新 SDK 独有的环境键/符号不能用 `#if compiler(>=X)` 门控——compiler 条件只判编译器版本，无法隐藏「SDK 里不存在的符号」，iOS 26 SDK + Swift 6.3 编译器仍会编译报错；必须用自定义编译条件（如 MUSICISLAND_IOS27_SDK，默认不定义）按 SDK 门控，旧 SDK 整段排除回退固定方案，CI 选 SDK 版本最高的 Xcode，未编入项如实标注 PENDING。
 10. 深色变体对比度按最差叠加组合复算（浅壁纸+深玻璃+白渐变），淡句 ≥4.5:1；引导完成标记在 dismiss 后写入，中途杀进程下次仍弹。
