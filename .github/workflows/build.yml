@@ -40,7 +40,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
 
     steps:
@@ -58,6 +58,7 @@ jobs:
 
       - name: 打印工具链版本
         run: |
+          echo "Xcode 安装列表：$(ls /Applications | grep -E '^Xcode' | tr '\n' ' ')"
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
           echo "::notice tel=toolchain::$(xcodebuild -version 2>&1 | tr '\n' ' ')"
