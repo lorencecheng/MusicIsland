@@ -94,8 +94,8 @@
 | H1 | 静态自检 | python3 tools/check_project.py --skip-shots | PASS 全绿 | PASS 26 / WARN 0 / FAIL 0（26 项契约+2 模拟） | 静态 |
 | H2 | 三 target/依赖/嵌入 | check_project (c)(e) | App 18/LiveActivity 13/TodayWidget 7；依赖 2 扩展 | PASS | 静态 |
 | H3 | App Group/Bundle ID | check_project (d) | 三份 entitlements 一致 | PASS | 静态 |
-| H4 | 最终 CI | 推送后 GitHub Actions | SUCCESS | 待本轮最终 CI 回写（上一版 Run 159 SUCCESS） | CI |
-| H5 | IPA 核验 | 解包 Info.plist | 主 App+两 appex 均 1.7.0/7；PlugIns 两个 | 待本轮最终 CI 回写 | CI+解包 |
+| H4 | 最终 CI | 推送后 GitHub Actions | SUCCESS | Run 192 SUCCESS（commit e6e23e3b，Xcode 26.6/iOS 26.5 SDK，1m59s）；183/184 失败已整改闭环；文档批最终 run 代码等价 | CI |
+| H5 | IPA 核验 | 解包 Info.plist | 主 App+两 appex 均 1.7.0/7；PlugIns 两个 | build-192 IPA 1,107,144 B，sha256 e6be8f1d…；主 App+LiveActivity.appex+TodayWidget.appex 均 1.7.0/7，PlugIns 两个 ✓ | CI+解包 |
 
 ## 结论（发布准入用）
 
