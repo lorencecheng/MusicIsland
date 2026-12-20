@@ -118,7 +118,7 @@ struct LockScreenLyricsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("当前歌词：\(current.isEmpty ? \"暂无歌词\" : current)")
+        .accessibilityLabel("当前歌词：" + (current.isEmpty ? "暂无歌词" : current))
     }
 
     // MARK: - 底行：进度条 + 时间
