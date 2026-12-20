@@ -68,7 +68,7 @@ struct IslandExpandedLyrics: View {
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .center)
 
-                Text(currentText.isEmpty ? "♪" : currentText)
+                Text(currentText.isEmpty ? "暂无歌词" : currentText)
                     .font(Typography.onBlack(size: 18, weight: .bold))
                     .foregroundColor(IslandColors.onBlackPrimary)
                     .lineLimit(1)
