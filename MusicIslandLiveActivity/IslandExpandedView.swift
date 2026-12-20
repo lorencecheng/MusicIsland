@@ -115,7 +115,7 @@ struct IslandExpandedControls: View {
                 Image(systemName: "backward.fill")
                     .font(.system(size: 19, weight: .semibold))
                     .foregroundColor(.white)
-                    .frame(width: 44, height: 36)
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -125,7 +125,7 @@ struct IslandExpandedControls: View {
                 Image(systemName: state.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: 23, weight: .semibold))
                     .foregroundColor(.white)
-                    .frame(width: 48, height: 36)
+                    .frame(width: 48, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -135,7 +135,7 @@ struct IslandExpandedControls: View {
                 Image(systemName: "forward.fill")
                     .font(.system(size: 19, weight: .semibold))
                     .foregroundColor(.white)
-                    .frame(width: 44, height: 36)
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
