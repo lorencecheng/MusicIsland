@@ -53,6 +53,9 @@ struct MusicIslandApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     coordinator.handle(scenePhase: phase)
                 }
+                .onOpenURL { _ in
+                    coordinator.handleDeepLink()
+                }
         }
     }
 }
