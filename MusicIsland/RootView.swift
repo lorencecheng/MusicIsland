@@ -188,6 +188,9 @@ struct RootView: View {
 
     let coordinator: LyricsCoordinator
 
+    /// 首次启动引导（一次性，App Group 持久化标记；设置页可重看）。
+    @State private var showOnboarding = false
+
     private var snapshot: TrackSnapshot? { coordinator.monitor.snapshot }
 
     private var elapsedNow: TimeInterval {
@@ -258,6 +261,16 @@ struct RootView: View {
             .preferredColorScheme(.light)
             .sensoryFeedback(.selection, trigger: coordinator.lyricOffset)
             .sensoryFeedback(.success, trigger: coordinator.isActive)
+            .sheet(isPresented: $showOnboarding) {
+                OnboardingView()
+            }
+            .onAppear {
+                let defaults = UserDefaults(suiteName: MusicIslandConfig.appGroupID)
+                if defaults?.bool(forKey: OnboardingView.shownKey) != true {
+                    showOnboarding = true
+                    defaults?.set(true, forKey: OnboardingView.shownKey)
+                }
+            }
         }
     }
 
@@ -674,6 +687,113 @@ struct RootView: View {
         .musicIslandGlass(cornerRadius: 33, tint: AppPalette.accent.opacity(0.10))
         .padding(.horizontal, 16)
         .padding(.bottom, 6)
+    }
+}
+
+// MARK: - 首次启动引导与权限说明（v1.7）
+
+/// 一次性引导：工作原理 / 实时活动权限 / 后台保活说明与风险。设置页「使用引导」可重看。
+struct OnboardingView: View {
+
+    static let shownKey = "island.onboarding.shown.v1"
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("灵动岛歌词")
+                            .font(.system(size: 30, weight: .bold))
+                            .tracking(-0.4)
+                            .foregroundColor(AppPalette.ink)
+                        Text("把 Apple Music 正在唱的歌词，送到锁屏与灵动岛。")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundColor(AppPalette.secondary)
+                    }
+                    .padding(.top, 8)
+
+                    guideRow(
+                        symbol: "music.note.list",
+                        title: "怎么用",
+                        detail: "先在 Apple Music 播放一首歌，回到本页点「开启灵动岛歌词」。锁屏卡片只显示三行歌词；灵动岛左侧滚动当前句，长按展开可切歌。"
+                    )
+                    guideRow(
+                        symbol: "lock.open.display",
+                        title: "需要「实时活动」权限",
+                        detail: "首次开启时系统会请求实时活动权限。若误点了拒绝，可到 系统设置 → MusicIsland → 实时活动 重新允许，否则锁屏与灵动岛不会显示。"
+                    )
+                    guideRow(
+                        symbol: "waveform",
+                        title: "后台保活（可关）",
+                        detail: "为在后台持续同步进度，App 会播放一段无声音频保活，属实验性能力、略增耗电；可在 设置 → 后台保活 关闭。关闭后锁屏仍由系统计时自走，回前台会自动追帧。"
+                    )
+                    guideRow(
+                        symbol: "character.book.closed",
+                        title: "歌词与翻译",
+                        detail: "自动从 LRCLIB / 网易云 / QQ 音乐 / 酷狗匹配逐行歌词，繁体自动转简体；译文优先用源站翻译，缺失时由系统翻译兜底（iOS 18+）。匹配不准可在设置里搜索候选或粘贴 LRC。"
+                    )
+                    guideRow(
+                        symbol: "square.grid.2x2",
+                        title: "负一屏小组件",
+                        detail: "长按桌面 → 编辑 → 添加小组件 → 搜索「MusicIsland 歌词」，支持小 / 中尺寸与锁屏矩形小组件。小组件刷新由系统调度，逐句实时性以锁屏实时活动为准。"
+                    )
+
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text("开始使用")
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 50)
+                            .background(
+                                RoundedRectangle(cornerRadius: 25, style: .continuous)
+                                    .fill(AppPalette.accent)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 6)
+                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 28)
+            }
+            .background(WhiteGlassBackdrop())
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("关闭") { dismiss() }
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(AppPalette.accent)
+                }
+            }
+            .preferredColorScheme(.light)
+        }
+    }
+
+    private func guideRow(symbol: String, title: String, detail: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Color.white.opacity(0.72))
+                Image(systemName: symbol)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(AppPalette.accent)
+            }
+            .frame(width: 36, height: 36)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(AppPalette.ink)
+                Text(detail)
+                    .font(.system(size: 13.5, weight: .medium))
+                    .foregroundColor(AppPalette.secondary)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
