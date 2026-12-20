@@ -81,7 +81,7 @@
 | G3 | 动态字体 | 走查 Typography.uiFont | UIFontMetrics 上限 1.6× | 契约命中；岛内固定字号 | 静态 |
 | G4 | 首启引导 | 走查 OnboardingView | 一次性+设置可重看+权限路径+保活风险 | 契约命中（实时活动/后台保活文案在） | 静态 |
 | G5 | 清缓存确认 | 走查 SettingsView | confirmationDialog 二次确认 | 契约命中 | 静态 |
-| G6 | VoiceOver | 走查标签 | 交互控件有标签 | 偏移/三键/刷新/引导行有标签；歌词区 combine | 静态 |
+| G6 | VoiceOver | 走查标签 | 交互控件有标签 | 三键/刷新/引导行有标签；歌词区 combine；偏移按钮在设置页（v1.7.1 起首页内联偏移已移除，按钮文案 延后/提前/归零） | 静态 |
 | G7 | 空态/错误态文案 | 走查 RootView/Settings | 未在播放/暂无歌词/匹配失败/导入失败有指引 | 均在（含下一步指引） | 静态 |
 | G8 | 翻译兜底 | 走查 tlyric+TranslationBridge | 源站优先、系统翻译兜底、扩展不联网 | 既有逻辑未改 | 静态 |
 | G9 | 逐字高亮/悬浮歌词 | 规格书 P3/P8 | 本轮不做并说明 | RESEARCH 结论：行级源无字级戳；PiP 沙盒限制 | 静态（裁决留痕） |
@@ -91,14 +91,29 @@
 
 | # | 项 | 怎么验 | 预期 | 实测 | 验证方式 |
 |---|----|--------|------|------|----------|
-| H1 | 静态自检 | python3 tools/check_project.py --skip-shots | PASS 全绿 | PASS 26 / WARN 0 / FAIL 0（26 项契约+2 模拟） | 静态 |
+| H1 | 静态自检 | python3 tools/check_project.py --skip-shots | PASS 全绿 | PASS 26 / WARN 0 / FAIL 0（v1.7.1 起 32 项契约+2 模拟） | 静态 |
 | H2 | 三 target/依赖/嵌入 | check_project (c)(e) | App 18/LiveActivity 13/TodayWidget 7；依赖 2 扩展 | PASS | 静态 |
 | H3 | App Group/Bundle ID | check_project (d) | 三份 entitlements 一致 | PASS | 静态 |
 | H4 | 最终 CI | 推送后 GitHub Actions | SUCCESS | Run 192 SUCCESS（commit e6e23e3b，Xcode 26.6/iOS 26.5 SDK，1m59s）；183/184 失败已整改闭环；文档批最终 run 代码等价 | CI |
 | H5 | IPA 核验 | 解包 Info.plist | 主 App+两 appex 均 1.7.0/7；PlugIns 两个 | build-192 IPA 1,107,144 B，sha256 e6be8f1d…；主 App+LiveActivity.appex+TodayWidget.appex 均 1.7.0/7，PlugIns 两个 ✓ | CI+解包 |
 
+
+## I. v1.7.1 UI 精简（build 8，用户对 build-197 界面反馈）
+
+| # | 项 | 怎么验 | 预期 | 实测 | 验证方式 |
+|---|----|--------|------|------|----------|
+| I1 | 首页白卡仅设置入口 | 走查 RootView.infoCard + 静态契约 | 无「苹果白色玻璃/唯一外观」行、无 AppearanceSwatch；仅 设置 一行（图标+副标题+chevron） | 契约命中：`Text("唯一外观` 不在 RootView；`AppearanceSwatch(` 不在 RootView；`slider.horizontal.3` 在；白卡仅一个 NavigationLink | 静态+预览图 style-01 |
+| I2 | 首页无单主题冗余文案 | 全文 grep RootView/Onboarding/Settings 的「唯一外观/外观/主题/风格」 | 用户可见文案无残留 | grep 仅注释与 IslandTheme 枚举定义；首页/引导/设置用户文案无 | 静态 |
+| I3 | 首页无重复偏移行 | 走查 RootView | 歌词区下方无 ± 偏移控件 | `offsetControls` 已移除；`sensoryFeedback(.selection, trigger: coordinator.lyricOffset)` 仍保留（设置页调节时仍触发） | 静态 |
+| I4 | 设置页无无效开关 | 走查 SettingsView/LyricsCoordinator | 无「像素滚动歌词」开关 | `像素滚动`/`marqueeScrollEnabled` 均不在设置页与 Coordinator；「播放」分组 5 项 | 静态 |
+| I5 | 设置页分组与合并 | 走查 SettingsView List | 播放 / 歌词偏移校准（按歌曲记住）/ 歌词匹配 / 诊断（开发者）四组；清空缓存行尾「已缓存 N 首」；无 歌词源状态/缓存歌曲 独立行 | 契约命中（4 个 header + 已缓存文案 + 两行不存在） | 静态 |
+| I6 | 设置页诊断折叠 | 走查 SettingsView | DisclosureGroup 折叠，说明精简为一句 | `诊断（开发者）` header + `播放进度诊断` Label + DisclosureGroup | 静态 |
+| I7 | 清缓存二次确认仍可用 | 走查 confirmationDialog | 仍带首数计数与封面不受影响说明 | 契约命中 | 静态 |
+| I8 | build 号 1.7.0/8 | 读 project.yml/pbxproj + CI IPA plist | 三 target 均 1.7.0 / 8 | 待本轮 CI 回写 | CI+解包 |
+| I9 | 真机首页/设置页视觉与交互 | 真机打开首页看白卡只剩设置；进设置逐项点按；调偏移后锁屏生效；清缓存确认弹窗；诊断展开 | 与预览图一致、可点、无裁切 | PENDING DEVICE | 真机；替代=I1–I7 + 预览图 style-01 / v17-settings（设计 mock） |
+
 ## 结论（发布准入用）
 
-- 静态/模拟/CI 可验项：本轮全部通过（H4/H5 待最终 CI 回写）。
-- 真机项：A7/A8/A9/A10/B4/C8/D4/E5/F6/G10 共 10 组 PENDING DEVICE，替代验证已给，12/23 晚用户按本清单复测。
+- 静态/模拟/CI 可验项：本轮全部通过（H4/H5 以本轮最终 CI 回写为准）。
+- 真机项：A7/A8/A9/A10/B4/C8/D4/E5/F6/G10 + v1.7.1 I9 共 11 组 PENDING DEVICE，替代验证已给，12/23 晚用户按本清单复测。
 - 吏部核查结论与发布投票记录见交付说明（docs/RELEASE-REVIEW-v1.7.md）。
