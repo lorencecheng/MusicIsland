@@ -37,12 +37,15 @@ struct IslandCompactLeading: View {
     }
 }
 
-// MARK: - iOS 26+ 受限宽度自适应（双 Live Activity 并存 / 横屏时系统压缩岛宽）
+// MARK: - iOS 27+ 受限宽度自适应（双 Live Activity 并存 / 横屏时系统压缩岛宽）
+// isDynamicIslandLimitedInWidth 实际可用性为 iOS 27.0+（Apple 文档核实），需 iOS 27 SDK（Xcode 27 / Swift 6.3）编译；
+// 旧编译器下条件编译排除，回退到固定 3 字/44pt 紧凑视图，核心左句显示不受影响。
 
 /// Apple「Displaying live data with Live Activities」：新机型可同时显示两个实时活动，
 /// 其余机型两个都极简化；受限宽度环境值 isDynamicIslandLimitedInWidth 为真时
 /// 必须主动压字数与封面尺寸，否则文字会被系统裁没（build-127 真机「只有封面没歌词」的成因之一）。
-@available(iOS 26.0, *)
+#if compiler(>=6.3)
+@available(iOS 27.0, *)
 struct IslandAdaptiveLeading: View {
     let state: LyricsActivityAttributes.ContentState
     @Environment(\.isDynamicIslandLimitedInWidth) private var limitedWidth
@@ -56,7 +59,7 @@ struct IslandAdaptiveLeading: View {
     }
 }
 
-@available(iOS 26.0, *)
+@available(iOS 27.0, *)
 struct IslandAdaptiveTrailing: View {
     let state: LyricsActivityAttributes.ContentState
     @Environment(\.isDynamicIslandLimitedInWidth) private var limitedWidth
@@ -65,6 +68,7 @@ struct IslandAdaptiveTrailing: View {
         ArtworkThumb(state: state, size: limitedWidth ? 22 : 26, cornerRadius: limitedWidth ? 7 : 8)
     }
 }
+#endif
 
 // MARK: - 紧凑态 · 右侧：封面缩略图
 
