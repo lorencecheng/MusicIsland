@@ -13,6 +13,7 @@
 
 import SwiftUI
 import UIKit
+import Translation
 
 /// 主 App 内部复用的白玻璃色板（与设计稿的对比度实测一致）。
 enum AppPalette {
@@ -71,6 +72,23 @@ struct RootView: View {
         coordinator.lyrics?.index(at: elapsedNow)
     }
 
+    /// 非空歌词行的原文数组（翻译桥与列表共用同一顺序）。
+    private var lyricLines: [LyricLine] { coordinator.lyrics?.lines ?? [] }
+
+    private var nonEmptyLineTexts: [String] {
+        lyricLines
+            .filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .map { $0.text }
+    }
+
+    private var translationPosition: Int {
+        guard let current = currentLyricIndex else { return 0 }
+        let count = lyricLines.prefix(upTo: min(current + 1, lyricLines.count))
+            .filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .count
+        return max(0, count - 1)
+    }
+
     var body: some View {
         NavigationStack {
             ZStack(alignment: .bottom) {
@@ -91,6 +109,16 @@ struct RootView: View {
                 .scrollDismissesKeyboard(.immediately)
 
                 floatingBar
+
+                // Apple Translation 桥（iOS 17.4+）：为零尺寸视图，仅负责把当前句前后几句译成副行
+                if #available(iOS 17.4, *), coordinator.translationEnabled {
+                    LyricsTranslationBridge(
+                        lines: nonEmptyLineTexts,
+                        currentIndex: translationPosition
+                    ) { original, translated in
+                        coordinator.setTranslation(translated, for: original)
+                    }
+                }
             }
             .navigationTitle("灵动岛歌词")
             .navigationBarTitleDisplayMode(.large)
@@ -240,8 +268,13 @@ struct RootView: View {
                     ScrollView(.vertical, showsIndicators: false) {
                         LazyVStack(alignment: .leading, spacing: 10) {
                             ForEach(visible, id: \.self) { index in
-                                lyricRow(text: lines[index].text, index: index, current: currentLyricIndex)
-                                    .id(index)
+                                lyricRow(
+                                    text: lines[index].text,
+                                    translation: coordinator.translationEnabled ? coordinator.translations[lines[index].text] : nil,
+                                    index: index,
+                                    current: currentLyricIndex
+                                )
+                                .id(index)
                             }
                         }
                         .padding(.vertical, 12)
@@ -272,7 +305,7 @@ struct RootView: View {
         }
     }
 
-    private func lyricRow(text: String, index: Int, current: Int?) -> some View {
+    private func lyricRow(text: String, translation: String?, index: Int, current: Int?) -> some View {
         let isCurrent = (index == current)
         let isPrevious = (current != nil && index < current!)
         let isNext = (current != nil && index == current! + 1)
@@ -280,15 +313,25 @@ struct RootView: View {
         let size: CGFloat = isCurrent ? 29 : (isNext ? 19 : (isPrevious ? 17 : 16))
         let weight: Font.Weight = isCurrent ? .bold : (isNext ? .semibold : .medium)
         let color: Color = isCurrent ? AppPalette.ink : (isNext ? AppPalette.ink2 : AppPalette.secondary)
+        let translated = (translation ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
 
-        return Text(text)
-            .font(.system(size: size, weight: weight))
-            .tracking(isCurrent ? -0.3 : 0.1)
-            .foregroundColor(color)
-            .lineSpacing(4)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .animation(.easeInOut(duration: 0.25), value: isCurrent)
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(text)
+                .font(.system(size: size, weight: weight))
+                .tracking(isCurrent ? -0.3 : 0.1)
+                .foregroundColor(color)
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+            if !translated.isEmpty, translated != text {
+                Text(translated)
+                    .font(.system(size: isCurrent ? 16 : 13.5, weight: isCurrent ? .semibold : .medium))
+                    .foregroundColor(isCurrent ? AppPalette.ink2 : AppPalette.secondary)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(.easeInOut(duration: 0.25), value: isCurrent)
     }
 
     // MARK: - 不透明白卡：外观 + 设置（不是玻璃，只是内容分组）
@@ -445,5 +488,87 @@ struct RootView: View {
         .shadow(color: Color(red: 0.10, green: 0.14, blue: 0.24).opacity(0.22), radius: 20, x: 0, y: 12)
         .padding(.horizontal, 16)
         .padding(.bottom, 6)
+    }
+}
+
+// MARK: - Apple Translation 桥（iOS 17.4+）
+
+/// 零尺寸视图：监听当前句附近 5 行歌词，缺译文时启动 Translation 会话逐句翻译。
+/// 语言按原文字符判断：含中日韩字符的原文译为英文，其余译为简体中文。
+/// 语言包未下载 / 语言不受支持时静默失败，原文照常显示，不影响任何主流程。
+@available(iOS 17.4, *)
+private struct LyricsTranslationBridge: View {
+
+    let lines: [String]
+    let currentIndex: Int
+    let onTranslated: (String, String) -> Void
+
+    @State private var configuration: TranslationSession.Configuration?
+
+    private var batchKey: String {
+        guard !lines.isEmpty else { return "empty" }
+        let start = max(0, min(currentIndex, lines.count - 1))
+        let end = min(lines.count, start + 5)
+        return "\(start)-\(end)-\(lines.count)"
+    }
+
+    private var batch: [String] {
+        guard !lines.isEmpty else { return [] }
+        let start = max(0, min(currentIndex, lines.count - 1))
+        let end = min(lines.count, start + 5)
+        return Array(lines[start..<end]).filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+
+    var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .onAppear { prepare() }
+            .onChange(of: batchKey) { _, _ in prepare() }
+            .translationTask(configuration) { session in
+                await translateBatch(using: session)
+            }
+    }
+
+    private func prepare() {
+        let pending = batch
+        guard !pending.isEmpty else {
+            configuration = nil
+            return
+        }
+        let sourceID = Self.detectSource(pending.joined())
+        let targetID = sourceID.hasPrefix("zh") ? "en" : "zh-Hans"
+        configuration = TranslationSession.Configuration(
+            source: Locale.Language(identifier: sourceID),
+            target: Locale.Language(identifier: targetID)
+        )
+    }
+
+    private func translateBatch(using session: TranslationSession) async {
+        for line in batch {
+            do {
+                let response = try await session.translate(line)
+                let translated = response.targetText
+                await MainActor.run {
+                    onTranslated(line, translated)
+                }
+            } catch {
+                // 语言包未下载 / 语言对不受支持：跳过该句
+            }
+        }
+    }
+
+    /// 粗略语种判断：中日韩字符占比 > 15% 视为中文，否则按英文处理。
+    static func detectSource(_ text: String) -> String {
+        let total = max(text.count, 1)
+        var cjk = 0
+        for scalar in text.unicodeScalars {
+            switch scalar.value {
+            case 0x4E00...0x9FFF, 0x3400...0x4DBF, 0x3040...0x30FF, 0xAC00...0xD7AF:
+                cjk += 1
+            default:
+                break
+            }
+        }
+        return Double(cjk) / Double(total) > 0.15 ? "zh-Hans" : "en"
     }
 }
