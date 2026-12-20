@@ -1,0 +1,148 @@
+# =============================================================================
+# MusicIsland · 云端出包工作流（GitHub Actions, macOS runner）
+#
+# 产出的是【未签名】IPA（CODE_SIGNING_ALLOWED=NO），不能直接安装到 iPhone。
+# 必须由手机端签名工具（Feather / ESign / SideStore 等）用你自己的 Apple ID
+# 或开发者证书重签后，才能在本机设备上安装。详见 docs/INSTALL-WITHOUT-MAC.md。
+#
+# 不使用 setup-xcode / xcbeautify 等第三方 Action，仅依赖 runner 自带 Xcode
+# 与 GitHub 官方 actions/checkout、actions/upload-artifact。
+# =============================================================================
+
+name: Build unsigned IPA
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - v*
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      bundle_id:
+        description: 可选：覆盖主 App Bundle ID（不带 .LiveActivity 后缀），留空使用默认 com.lorence.musicisland
+        required: false
+        default: ""
+        type: string
+      publish_release:
+        description: 是否把 IPA 发布为 GitHub Release 附件
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 静态自检（第一道闸）
+        # 本仓库经 GitHub 文本通道推送，不含二进制截图 PNG；--skip-shots 只跳过 PNG 产物校验，
+        # 代码骨架 / 契约 / 工作流 / scheme / preview.html 文本源仍全量校验。
+        run: python3 tools/check_project.py --skip-shots
+
+      - name: 打印工具链版本
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: 可选 Bundle ID 覆盖
+        if: github.event_name == 'workflow_dispatch' && inputs.bundle_id != ''
+        shell: bash
+        env:
+          NEW_BUNDLE_ID: ${{ inputs.bundle_id }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re, sys
+          new = os.environ["NEW_BUNDLE_ID"].strip()
+          if not re.fullmatch(r"[A-Za-z0-9.-]+", new):
+              print("::error::bundle_id 只允许字母、数字、点、连字符：%s" % new)
+              sys.exit(1)
+          old = "com.lorence.musicisland"
+          files = [
+              "MusicIsland.xcodeproj/project.pbxproj",
+              "MusicIsland/MusicIsland.entitlements",
+              "MusicIslandLiveActivity/MusicIslandLiveActivity.entitlements",
+              "Shared/IslandTheme.swift",
+          ]
+          for f in files:
+              with open(f, encoding="utf-8") as fh:
+                  text = fh.read()
+              text = text.replace(old, new)
+              with open(f, "w", encoding="utf-8") as fh:
+                  fh.write(text)
+              print("updated", f)
+          # group.com.lorence.musicisland 随前缀替换自然变为 group.<new>，
+          # 两份 entitlements 与 IslandTheme.swift 保持一致。
+          PY
+          python3 tools/check_project.py --skip-shots
+
+      - name: Archive（未签名）
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project MusicIsland.xcodeproj \
+            -scheme MusicIsland \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/MusicIsland.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            2>&1 | tee "$RUNNER_TEMP/archive.log"
+
+      - name: 组装未签名 IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="$RUNNER_TEMP/MusicIsland.xcarchive/Products/Applications/MusicIsland.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "::error::未找到 MusicIsland.app，archive 产物目录如下："
+            find "$RUNNER_TEMP/MusicIsland.xcarchive" -maxdepth 5 -print
+            exit 1
+          fi
+          APPEX="$APP_PATH/PlugIns/MusicIslandLiveActivity.appex"
+          if [ ! -d "$APPEX" ]; then
+            echo "::error::Live Activity 扩展未嵌入 App 包，PlugIns 目录内容："
+            find "$APP_PATH/PlugIns" -maxdepth 3 -print 2>/dev/null || true
+            exit 1
+          fi
+          mkdir -p dist/Payload
+          cp -R "$APP_PATH" dist/Payload/
+          (cd dist && zip -qry MusicIsland-unsigned.ipa Payload)
+          unzip -l dist/MusicIsland-unsigned.ipa | head -60
+
+      - name: 上传 IPA 构件
+        uses: actions/upload-artifact@v4
+        with:
+          name: MusicIsland-unsigned-ipa-${{ github.run_number }}
+          path: dist/MusicIsland-unsigned.ipa
+          retention-days: 30
+
+      - name: 发布 Release 附件
+        if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.publish_release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          NOTES="MusicIsland 未签名 IPA（run #${GITHUB_RUN_NUMBER}）。需在手机端用签名工具以本人 Apple ID 或证书重签后安装；详见 docs/INSTALL-WITHOUT-MAC.md。"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/MusicIsland-unsigned.ipa --clobber
+          else
+            gh release create "$TAG" dist/MusicIsland-unsigned.ipa \
+              --title "MusicIsland 未签名 IPA #${GITHUB_RUN_NUMBER}" \
+              --notes "$NOTES"
+          fi
