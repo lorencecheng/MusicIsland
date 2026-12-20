@@ -17,13 +17,15 @@ import SwiftUI
 struct LockScreenLyricsView: View {
 
     let state: LyricsActivityAttributes.ContentState
+    /// 由 TimelineView 的 context.date 传入；没有包裹时回退到当前时间。
+    var currentDateOverride: Date? = nil
 
     private var palette: IslandPalette {
         IslandStyles.palette(state.theme)
     }
 
     var body: some View {
-        let now = Date()
+        let now = currentDateOverride ?? Date()
         let previousText = LyricTimeline.previousText(state: state, at: now)
         let currentText = LyricTimeline.currentText(state: state, at: now)
         let nextText = LyricTimeline.nextText(state: state, at: now)
