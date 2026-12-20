@@ -119,6 +119,9 @@ public struct TrackSnapshot: Equatable, Sendable {
     public var isPlaying: Bool
     /// 封面原图（可能为空）
     public var artworkData: Data?
+    /// 读取到这份快照的瞬间（wall clock）。推送时用它把 elapsed 外推到锚点时刻，
+    /// 消除「轮询间隔 / 网络耗时」带来的固定滞后（v1.4）。
+    public var capturedAt: Date
 
     public init(
         title: String = "",
@@ -127,7 +130,8 @@ public struct TrackSnapshot: Equatable, Sendable {
         duration: TimeInterval = 0,
         elapsed: TimeInterval = 0,
         isPlaying: Bool = false,
-        artworkData: Data? = nil
+        artworkData: Data? = nil,
+        capturedAt: Date = Date()
     ) {
         self.title = title
         self.artist = artist
@@ -136,6 +140,16 @@ public struct TrackSnapshot: Equatable, Sendable {
         self.elapsed = elapsed
         self.isPlaying = isPlaying
         self.artworkData = artworkData
+        self.capturedAt = capturedAt
+    }
+
+    /// 把快照里的 elapsed 外推到 `date` 时刻（仅播放中前进；暂停冻结）。用于推送给 Live Activity
+    /// 之前对齐锚点，保证 anchorElapsed 与 anchorDate 描述的是同一瞬间的播放位置。
+    public func elapsed(at date: Date) -> TimeInterval {
+        let delta = isPlaying ? max(0, date.timeIntervalSince(capturedAt)) : 0
+        let raw = elapsed + delta
+        let upper = duration > 0 ? duration : raw
+        return min(max(0, raw), max(0, upper))
     }
 
     public var isEmpty: Bool { title.trimmingCharacters(in: .whitespaces).isEmpty }
