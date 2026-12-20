@@ -13,27 +13,73 @@ import Foundation
 
 enum LyricTimeline {
 
+    private static func isBlank(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// 当前应展示的窗口行；无歌词或窗口为空时返回 nil。
+    /// 落在间奏空行时：优先回退到窗口内最近一句非空歌词（保持上一句），窗口前部没有时才向后找下一句。
+    /// 当前应展示的窗口行下标：落在间奏空行时先回退到窗口内最近一句非空歌词，窗口前部没有时才向后找。
+    static func currentWindowIndex(
+        state: LyricsActivityAttributes.ContentState,
+        at now: Date
+    ) -> Int? {
+        guard let index = state.windowIndex(at: now),
+              state.window.indices.contains(index) else {
+            return nil
+        }
+        if !isBlank(state.window[index].text) { return index }
+        var back = index - 1
+        while back >= 0 {
+            if !isBlank(state.window[back].text) { return back }
+            back -= 1
+        }
+        var forward = index + 1
+        while forward < state.window.count {
+            if !isBlank(state.window[forward].text) { return forward }
+            forward += 1
+        }
+        return nil
+    }
+
     /// 当前应展示的窗口行；无歌词或窗口为空时返回 nil。
     static func current(
         state: LyricsActivityAttributes.ContentState,
         at now: Date
     ) -> WindowLine? {
-        guard let index = state.windowIndex(at: now),
+        guard let index = currentWindowIndex(state: state, at: now),
               state.window.indices.contains(index) else {
             return nil
         }
         return state.window[index]
     }
 
-    /// 下一行（当前行的后继）；不存在时返回 nil。
+    /// 上一行（当前行之前最近一句非空歌词）；不存在时返回 nil。
+    static func previous(
+        state: LyricsActivityAttributes.ContentState,
+        at now: Date
+    ) -> WindowLine? {
+        guard let currentIndex = currentWindowIndex(state: state, at: now) else { return nil }
+        var index = currentIndex - 1
+        while index >= 0 {
+            if !isBlank(state.window[index].text) { return state.window[index] }
+            index -= 1
+        }
+        return nil
+    }
+
+    /// 下一行（当前行之后最近一句非空歌词）；不存在时返回 nil。
     static func next(
         state: LyricsActivityAttributes.ContentState,
         at now: Date
     ) -> WindowLine? {
         guard let index = state.windowIndex(at: now) else { return nil }
-        let nextIndex = index + 1
-        guard state.window.indices.contains(nextIndex) else { return nil }
-        return state.window[nextIndex]
+        var nextIndex = index + 1
+        while state.window.indices.contains(nextIndex) {
+            if !isBlank(state.window[nextIndex].text) { return state.window[nextIndex] }
+            nextIndex += 1
+        }
+        return nil
     }
 
     /// 当前行在整首歌词中的窗口下标（0 起）；无歌词返回 nil。
@@ -86,5 +132,36 @@ enum LyricTimeline {
     ) -> String? {
         guard state.hasSyncedLyrics else { return nil }
         return next(state: state, at: now)?.text
+    }
+
+    /// 上一行文本（淡句）；不存在返回 nil。
+    static func previousText(
+        state: LyricsActivityAttributes.ContentState,
+        at now: Date
+    ) -> String? {
+        guard state.hasSyncedLyrics else { return nil }
+        return previous(state: state, at: now)?.text
+    }
+
+    /// 紧凑态「步进窗口」：Live Activity 不支持连续跑马灯，改为在当前句内每 0.9 秒向右步进 1 个字，
+    /// 由 TimelineView 每秒重新求值，无需 App 额外推送；离开 App 时冻结在当前窗口。
+    static func compactSnippet(
+        state: LyricsActivityAttributes.ContentState,
+        at now: Date,
+        maxChars: Int = 7
+    ) -> String {
+        guard state.hasSyncedLyrics else { return "暂无歌词" }
+        guard let line = current(state: state, at: now) else { return "" }
+        let text = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let chars = Array(text)
+        guard chars.count > maxChars else { return text }
+        guard let index = currentWindowIndex(state: state, at: now) else {
+            return String(chars.prefix(maxChars))
+        }
+        let start = state.lineStartDate(index: index)
+        let step = max(0, Int(now.timeIntervalSince(start) / 0.9))
+        let span = chars.count - maxChars + 1
+        let offset = span > 0 ? step % span : 0
+        return String(chars[offset..<(offset + maxChars)])
     }
 }
