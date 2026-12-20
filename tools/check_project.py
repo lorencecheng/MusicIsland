@@ -586,7 +586,7 @@ def main():
          and "MusicIslandRefreshIntent" in lock),
         ("繁简映射覆盖 開/著 等缺失字",
          "開开" in read("Shared/LyricModels.swift") and "zhuKeepNext" in read("Shared/LyricModels.swift")
-         and 'ch == "著"' in read("Shared/LyricModels.swift")),
+         and "ch == \"著\"" in read("Shared/LyricModels.swift")),
         ("Live Activity 视图不再依赖 TimelineView", all("TimelineView(" not in t for t in (lock, expanded, compact))),
         ("紧凑态 3 字步进窗 + 有限宽度", "maxChars: 3" in compact and "maxWidth: 44" in compact),
         ("极简态叠歌词字符", "maxChars: 2" in compact),
