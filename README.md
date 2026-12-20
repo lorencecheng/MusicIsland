@@ -121,6 +121,9 @@ MusicIsland/
 2. 等待 5–10 分钟，从 Release 页面或 Artifact 下载 `MusicIsland-unsigned.ipa`，存到「文件」；
 3. 在 Feather / ESign / SideStore 等签名工具中以本人 Apple ID 或证书重签，信任描述文件后安装。
 
+> 仓库已配置为每次 push 到 `main` 自动触发 **Build unsigned IPA**；构建出的未签名 IPA 会发布为
+> Release 附件（tag 形如 `build-<run_number>`），同时作为 Artifact 保留 30 天。
+
 完整步骤、三条路线对比与自签注意事项见 **[docs/INSTALL-WITHOUT-MAC.md](docs/INSTALL-WITHOUT-MAC.md)**。
 
 ## 9. 自签能力限制速查表
