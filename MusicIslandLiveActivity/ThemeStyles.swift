@@ -80,46 +80,86 @@ struct ThemeSurface: View {
 
     let theme: IslandTheme
     let palette: IslandPalette
+    /// v1.6：封面缩略图（ContentState 内嵌），用于从封面取色做玻璃 tint 与顶部镜面高光。
+    var artworkData: Data? = nil
+
+    private var coverTint: Color {
+        guard let artworkData, let image = UIImage(data: artworkData), let cg = image.cgImage else {
+            return Color(red: 1.0, green: 0.84, blue: 0.60)
+        }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        guard let ctx = CGContext(
+            data: &pixel,
+            width: 1,
+            height: 1,
+            bitsPerComponent: 8,
+            bytesPerRow: 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return Color(red: 1.0, green: 0.84, blue: 0.60) }
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return Color(
+            red: min(1.0, Double(pixel[0]) / 255.0 * 1.12 + 0.04),
+            green: min(1.0, Double(pixel[1]) / 255.0 * 1.10 + 0.03),
+            blue: min(1.0, Double(pixel[2]) / 255.0 * 1.10 + 0.04)
+        )
+    }
 
     var body: some View {
         ZStack {
-            // 半透明白玻璃：让锁屏壁纸的颜色透一点上来（Liquid Glass 从背后内容取色）。
+            // 半透明白玻璃：让锁屏壁纸与封面色透上来（Liquid Glass 从背后内容取色）。
             LinearGradient(
                 colors: [
-                    Color.white.opacity(0.82),
-                    Color.white.opacity(0.66),
-                    Color.white.opacity(0.56)
+                    Color.white.opacity(0.84),
+                    Color.white.opacity(0.68),
+                    Color.white.opacity(0.58)
                 ],
                 startPoint: .top,
                 endPoint: .bottom
             )
-            // 左上角一点从专辑封面借来的暖光，右下角一点系统冷光——很淡，只为通透感。
+            // 随专辑封面取色的双光晕——每首歌的玻璃都带一点自己的颜色。
             RadialGradient(
-                colors: [Color(red: 1.0, green: 0.84, blue: 0.60).opacity(0.20), Color.clear],
+                colors: [coverTint.opacity(0.30), Color.clear],
                 center: .topLeading,
                 startRadius: 0,
-                endRadius: 230
+                endRadius: 250
             )
             RadialGradient(
-                colors: [Color(red: 0.56, green: 0.72, blue: 1.0).opacity(0.18), Color.clear],
+                colors: [Color(red: 0.56, green: 0.72, blue: 1.0).opacity(0.22), Color.clear],
                 center: .bottomTrailing,
                 startRadius: 0,
-                endRadius: 240
+                endRadius: 250
             )
+            // 顶部镜面高光：模拟光线压在玻璃上缘的柔亮反射。
+            LinearGradient(
+                colors: [Color.white.opacity(0.62), Color.white.opacity(0.10), Color.clear],
+                startPoint: .top,
+                endPoint: .center
+            )
+            // 边缘折射光：上白下淡的 1pt 渐变描边 + 内圈 0.5pt 二次高光。
             RoundedRectangle(cornerRadius: palette.cornerRadius - 2, style: .continuous)
                 .stroke(
                     LinearGradient(
-                        colors: [palette.strokeTop, palette.strokeBottom],
-                        startPoint: .top,
-                        endPoint: .bottom
+                        colors: [
+                            Color.white.opacity(0.98),
+                            palette.strokeTop.opacity(0.72),
+                            palette.strokeBottom.opacity(0.84)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
                     ),
                     lineWidth: 1
                 )
+                .padding(1)
+            RoundedRectangle(cornerRadius: palette.cornerRadius - 3, style: .continuous)
+                .inset(by: 1.5)
+                .stroke(Color.white.opacity(0.34), lineWidth: 0.5)
                 .padding(1)
         }
         .clipShape(
             RoundedRectangle(cornerRadius: palette.cornerRadius, style: .continuous)
         )
+        .shadow(color: coverTint.opacity(0.16), radius: 14, x: 0, y: 6)
     }
 }
 
