@@ -1,8 +1,9 @@
 //
 //  SettingsView.swift
-//  MusicIsland · 主 App
+//  MusicIsland · 主 App（v1.4 · 苹果白色玻璃）
 //
 //  设置页：滚动开关、后台保活开关、重新匹配、手动粘贴 LRC、清缓存、LRCLIB 状态。
+//  浅色 inset grouped 列表（系统白卡）直接浮在浅色光晕底上；强调色统一 #0071EC。
 //  所有开关与动作都转发给 Coordinator，视图不持有网络或缓存逻辑。
 //
 
@@ -23,10 +24,12 @@ struct SettingsView: View {
         List {
             Section {
                 Toggle("像素滚动歌词", isOn: $coordinator.marqueeScrollEnabled)
+                    .tint(AppPalette.accent)
                 Toggle("后台保活", isOn: $coordinator.keepAliveEnabled)
+                    .tint(AppPalette.accent)
                 Text("实验性：保活用于后台持续同步歌词，App Store 审核存在风险。")
                     .font(.system(size: 12))
-                    .foregroundColor(.white.opacity(0.45))
+                    .foregroundColor(AppPalette.secondary)
             } header: {
                 Text("播放与滚动")
             }
@@ -49,18 +52,21 @@ struct SettingsView: View {
 
                 HStack {
                     Text("LRCLIB 状态")
+                        .foregroundColor(AppPalette.ink)
                     Spacer()
                     Text(coordinator.providerStatus)
                         .font(.system(size: 13))
-                        .foregroundColor(.white.opacity(0.5))
+                        .foregroundColor(AppPalette.secondary)
+                        .multilineTextAlignment(.trailing)
                 }
 
                 HStack {
                     Text("缓存歌曲")
+                        .foregroundColor(AppPalette.ink)
                     Spacer()
                     Text("\(coordinator.cachedSongCount) 首")
                         .font(.system(size: 13))
-                        .foregroundColor(.white.opacity(0.5))
+                        .foregroundColor(AppPalette.secondary)
                 }
 
                 Button(role: .destructive) {
@@ -74,13 +80,16 @@ struct SettingsView: View {
                 if !hasSnapshot {
                     Text("请先在 Apple Music 里播放一首歌，再进行匹配或粘贴。")
                         .font(.system(size: 12))
+                        .foregroundColor(AppPalette.secondary)
                 }
             }
         }
         .scrollContentBackground(.hidden)
-        .background(IslandSettingsBackground())
+        .background(WhiteGlassBackdrop())
         .navigationTitle("设置")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarColorScheme(.light, for: .navigationBar)
+        .preferredColorScheme(.light)
         .sheet(isPresented: $isPastePresented) {
             pasteSheet
         }
@@ -91,18 +100,21 @@ struct SettingsView: View {
     private var pasteSheet: some View {
         NavigationStack {
             ZStack(alignment: .topLeading) {
+                Color(red: 0.973, green: 0.978, blue: 0.988)
+                    .ignoresSafeArea()
                 if pasteText.isEmpty {
                     Text("粘贴 LRC 或纯文本歌词，将覆盖当前歌曲的缓存。")
                         .font(.system(size: 14))
-                        .foregroundColor(.white.opacity(0.4))
-                        .padding(16)
+                        .foregroundColor(AppPalette.secondary)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 16)
                 }
                 TextEditor(text: $pasteText)
                     .font(.system(size: 15, design: .monospaced))
+                    .foregroundColor(AppPalette.ink)
                     .scrollContentBackground(.hidden)
                     .padding(8)
             }
-            .background(Color(red: 0.05, green: 0.05, blue: 0.06))
             .navigationTitle("粘贴 LRC 歌词")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -120,7 +132,7 @@ struct SettingsView: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.light)
     }
 }
 
@@ -135,26 +147,13 @@ private struct SettingsRowLabel: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
-                .font(.system(size: 16, weight: .medium))
-                .foregroundColor(destructive ? .red : .white.opacity(0.7))
+                .font(.system(size: 15, weight: .semibold))
+                .frame(width: 22)
+                .foregroundColor(destructive ? .red : AppPalette.accent)
             Text(title)
-                .font(.system(size: 15))
-                .foregroundColor(destructive ? .red : .white)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundColor(destructive ? .red : AppPalette.ink)
             Spacer()
         }
-    }
-}
-
-private struct IslandSettingsBackground: View {
-    var body: some View {
-        LinearGradient(
-            colors: [
-                Color(red: 0.075, green: 0.075, blue: 0.09),
-                Color(red: 0.04, green: 0.04, blue: 0.05)
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .ignoresSafeArea()
     }
 }
