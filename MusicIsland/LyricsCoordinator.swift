@@ -34,6 +34,8 @@ final class LyricsCoordinator {
     private var lastLyricsFingerprint: String = ""
     private var currentActivityTrackKey: String?
     private var isPushing = false
+    /// 锁屏刷新键（LiveActivityIntent）发出的进程内通知 token；nonisolated(unsafe) 供 deinit 注销。
+    private nonisolated(unsafe) var refreshObserver: NSObjectProtocol?
 
     // MARK: UI 暴露状态
 
@@ -83,8 +85,8 @@ final class LyricsCoordinator {
         self.keepAlive = keepAlive ?? BackgroundKeepAlive()
         self.groupDefaults = UserDefaults(suiteName: MusicIslandConfig.appGroupID)
 
-        // 旧版本可能存过已下线的风格 rawValue（felt / mono）：识别失败回退到默认胶片沙龙，
-        // 并把回退值写回，避免每次启动重复命中脏数据。
+        // 旧版本可能存过已下线的风格 rawValue（felt / mono / cine / glass）：识别失败一律回退到唯一主题
+        //「苹果白色玻璃」，并把回退值写回，避免每次启动重复命中脏数据。
         let rawStored = groupDefaults?.string(forKey: MusicIslandConfig.themeDefaultsKey)
         let resolvedTheme = IslandTheme(stored: rawStored)
         self.theme = resolvedTheme
@@ -93,7 +95,37 @@ final class LyricsCoordinator {
         }
 
         refreshCachedCount()
+        registerRefreshObserver()
         startTicking()
+    }
+
+    deinit {
+        if let refreshObserver {
+            NotificationCenter.default.removeObserver(refreshObserver)
+        }
+    }
+
+    // MARK: - 锁屏刷新键
+
+    private func registerRefreshObserver() {
+        refreshObserver = NotificationCenter.default.addObserver(
+            forName: .musicIslandRefreshRequested,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.consumeRefreshRequest()
+            }
+        }
+    }
+
+    /// 消费锁屏刷新键写入的标记：重载当前曲目的歌词并重新锚定 Live Activity。
+    /// 同时兼容「intent 在扩展进程执行、通知没送到 App」的情况——App 回到前台时再检查一次标记。
+    func consumeRefreshRequest() {
+        guard let defaults = groupDefaults,
+              defaults.bool(forKey: MusicIslandConfig.refreshRequestKey) else { return }
+        defaults.set(false, forKey: MusicIslandConfig.refreshRequestKey)
+        refreshMatch()
     }
 
     // MARK: - 主按钮
@@ -119,6 +151,7 @@ final class LyricsCoordinator {
         switch scenePhase {
         case .active:
             monitor.refreshNow()
+            consumeRefreshRequest()
         case .background, .inactive:
             break
         @unknown default:
