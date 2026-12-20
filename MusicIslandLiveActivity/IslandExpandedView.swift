@@ -36,9 +36,23 @@ struct IslandExpandedClock: View {
 
     let state: LyricsActivityAttributes.ContentState
 
+    @ViewBuilder
     var body: some View {
-        TimelineView(.periodic(from: state.anchorDate, by: 1.0)) { timeline in
-            Text("\(LyricsTimeFormat.clock(state.elapsed(at: timeline.date))) / \(LyricsTimeFormat.clock(state.duration))")
+        let safeAnchorElapsed = min(max(0, state.anchorElapsed), max(0, state.duration))
+        let start = state.anchorDate.addingTimeInterval(-safeAnchorElapsed)
+        let end = max(state.anchorDate.addingTimeInterval(max(0.1, state.duration - safeAnchorElapsed)), start.addingTimeInterval(0.1))
+        if state.isPlaying, state.duration > 0 {
+            HStack(spacing: 2) {
+                Text(timerInterval: start...end, pauseTime: nil, countsDown: false, showsHours: false)
+                    .fixedSize()
+                Text(" / \(LyricsTimeFormat.clock(state.duration))")
+            }
+            .font(Typography.onBlack(size: 11, weight: .semibold))
+            .foregroundColor(IslandColors.onBlackMeta)
+            .monospacedDigit()
+            .fixedSize()
+        } else {
+            Text("\(LyricsTimeFormat.clock(state.elapsed(at: Date()))) / \(LyricsTimeFormat.clock(state.duration))")
                 .font(Typography.onBlack(size: 11, weight: .semibold))
                 .foregroundColor(IslandColors.onBlackMeta)
                 .monospacedDigit()
@@ -54,13 +68,11 @@ struct IslandExpandedLyrics: View {
     let state: LyricsActivityAttributes.ContentState
 
     var body: some View {
-        TimelineView(.periodic(from: state.anchorDate, by: 1.0)) { timeline in
-            let now = timeline.date
-            let previousText = LyricTimeline.previousText(state: state, at: now)
-            let currentText = LyricTimeline.currentText(state: state, at: now)
-            let nextText = LyricTimeline.nextText(state: state, at: now)
-
-            VStack(spacing: 3) {
+        let now = Date()
+        let previousText = LyricTimeline.previousText(state: state, at: now)
+        let currentText = LyricTimeline.currentText(state: state, at: now)
+        let nextText = LyricTimeline.nextText(state: state, at: now)
+        return VStack(spacing: 3) {
                 Text(previousText?.isEmpty == false ? previousText! : " ")
                     .font(Typography.onBlack(size: 12.5, weight: .medium))
                     .foregroundColor(IslandColors.onBlackSecondary)
@@ -83,7 +95,6 @@ struct IslandExpandedLyrics: View {
                     .frame(maxWidth: .infinity, alignment: .center)
             }
             .frame(maxWidth: .infinity, alignment: .center)
-        }
     }
 }
 
