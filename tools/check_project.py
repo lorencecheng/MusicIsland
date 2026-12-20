@@ -569,6 +569,7 @@ def main():
     root = read("MusicIsland/RootView.swift")
     widget = read("MusicIslandWidget/MusicIslandWidget.swift")
     live_ctrl = read("MusicIsland/LiveActivityController.swift")
+    live_activity = read("MusicIslandLiveActivity/LyricsLiveActivity.swift")
 
     j_checks = [
         ("push 前同步 refreshNow 再取 anchorDate",
@@ -587,7 +588,10 @@ def main():
         ("繁简映射覆盖 開/著 等缺失字",
          "開开" in read("Shared/LyricModels.swift") and "zhuKeepNext" in read("Shared/LyricModels.swift")
          and "ch == \"著\"" in read("Shared/LyricModels.swift")),
-        ("Live Activity 视图不再依赖 TimelineView", all("TimelineView(" not in t for t in (lock, expanded, compact))),
+        ("Live Activity 视图保留 TimelineView(context.date) 本地推导 + 系统 timer 互补",
+         "TimelineView(" in live_activity and "currentDateOverride: timeline.date" in live_activity
+         and "TimelineView(" in expanded and "TimelineView(" in compact
+         and "Text(timerInterval:" in lock and "ProgressView(timerInterval:" in lock),
         ("紧凑态 3 字步进窗 + 有限宽度", "maxChars: 3" in compact and "maxWidth: 44" in compact),
         ("极简态叠歌词字符", "maxChars: 2" in compact),
         ("Apple Music 并发时提高 relevance", "relevanceScore: 100.0" in live_ctrl),
