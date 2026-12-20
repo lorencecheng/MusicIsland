@@ -70,8 +70,12 @@ final class LiveActivityController {
     // MARK: - 私有
 
     private func makeContent(state: LyricsActivityAttributes.ContentState) -> ActivityContent<LyricsActivityAttributes.ContentState> {
-        // 过期时间 15 分钟：超过这个时间系统认为活动内容失效，Widget 侧会做兜底展示。
-        let staleDate = Date().addingTimeInterval(15 * 60)
-        return ActivityContent(state: state, staleDate: staleDate, relevanceScore: 1.0)
+        // v1.7：与 Apple Music 自己的实时活动并存时，用最高 relevance 争取灵动岛主展示位；
+        // 每次行切换/心跳 update 都会刷新该分值，避免只露出 Apple Music 的「左封面右波形」。
+        let now = Date()
+        let remaining = state.isPlaying ? max(0, state.duration - state.elapsed(at: now)) : 0
+        let songEnd = now.addingTimeInterval(remaining + 2 * 60)
+        let staleDate = max(now.addingTimeInterval(15 * 60), songEnd)
+        return ActivityContent(state: state, staleDate: staleDate, relevanceScore: 100.0)
     }
 }
