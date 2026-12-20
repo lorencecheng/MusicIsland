@@ -24,7 +24,10 @@ final class NowPlayingMonitor {
 
     private let player = MPMusicPlayerController.systemMusicPlayer
     private var pollTask: Task<Void, Never>?
-    private var observers: [NSObjectProtocol] = []
+    /// 通知观察者 token。
+    /// deinit 属于非隔离上下文，Swift 不允许在 deinit 里引用 @MainActor 隔离的 var，
+    /// 因此用 nonisolated(unsafe) 开放释放路径的只读注销（回调统一回主线程，无并发读写）。
+    private nonisolated(unsafe) var observers: [NSObjectProtocol] = []
 
     init() {
         // 不调用 beginGeneratingPlaybackNotifications，下面两条状态变更通知根本不会投递。
