@@ -56,7 +56,10 @@ enum Typography {
         weight: Font.Weight? = nil
     ) -> UIFont {
         let resolved: UIFont.Weight = weight.map { Self.weight($0) } ?? Self.weight(palette.strongWeight)
-        return UIFont.systemFont(ofSize: size, weight: resolved)
+        let base = UIFont.systemFont(ofSize: size, weight: resolved)
+        // v1.7：锁屏卡接动态字体（UIFontMetrics），上限 1.6× 防止超大字号撑破卡片；
+        // 灵动岛紧凑区走 onBlack 固定字号（岛内空间恒定，Apple 惯例不随动态字体缩放）。
+        return UIFontMetrics.default.scaledFont(for: base, maximumPointSize: size * 1.6)
     }
 
     /// SwiftUI 渲染用字体，与测量用的 UIFont 同源。
@@ -82,6 +85,8 @@ struct ThemeSurface: View {
     let palette: IslandPalette
     /// v1.6：封面缩略图（ContentState 内嵌），用于从封面取色做玻璃 tint 与顶部镜面高光。
     var artworkData: Data? = nil
+    /// v1.7：深色模式优雅降级——深底白字玻璃变体（由锁屏视图按 colorScheme 传入）。
+    var isDark: Bool = false
 
     private var coverTint: Color {
         guard let artworkData, let image = UIImage(data: artworkData), let cg = image.cgImage else {
@@ -107,13 +112,15 @@ struct ThemeSurface: View {
 
     var body: some View {
         ZStack {
+            // 深色变体：先压一层墨底，再叠低透明度白玻璃，保证深壁纸/深色模式下文字对比度。
+            if isDark {
+                Color(red: 0.06, green: 0.07, blue: 0.09).opacity(0.78)
+            }
             // 半透明白玻璃：让锁屏壁纸与封面色透上来（Liquid Glass 从背后内容取色）。
             LinearGradient(
-                colors: [
-                    Color.white.opacity(0.84),
-                    Color.white.opacity(0.68),
-                    Color.white.opacity(0.58)
-                ],
+                colors: isDark
+                    ? [Color.white.opacity(0.16), Color.white.opacity(0.10), Color.white.opacity(0.07)]
+                    : [Color.white.opacity(0.84), Color.white.opacity(0.68), Color.white.opacity(0.58)],
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -132,7 +139,7 @@ struct ThemeSurface: View {
             )
             // 顶部镜面高光：模拟光线压在玻璃上缘的柔亮反射。
             LinearGradient(
-                colors: [Color.white.opacity(0.62), Color.white.opacity(0.10), Color.clear],
+                colors: [Color.white.opacity(isDark ? 0.14 : 0.62), Color.white.opacity(isDark ? 0.04 : 0.10), Color.clear],
                 startPoint: .top,
                 endPoint: .center
             )
@@ -140,11 +147,9 @@ struct ThemeSurface: View {
             RoundedRectangle(cornerRadius: palette.cornerRadius - 2, style: .continuous)
                 .stroke(
                     LinearGradient(
-                        colors: [
-                            Color.white.opacity(0.98),
-                            palette.strokeTop.opacity(0.72),
-                            palette.strokeBottom.opacity(0.84)
-                        ],
+                        colors: isDark
+                            ? [Color.white.opacity(0.30), Color.white.opacity(0.10), Color.white.opacity(0.18)]
+                            : [Color.white.opacity(0.98), palette.strokeTop.opacity(0.72), palette.strokeBottom.opacity(0.84)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
@@ -153,7 +158,7 @@ struct ThemeSurface: View {
                 .padding(1)
             RoundedRectangle(cornerRadius: palette.cornerRadius - 3, style: .continuous)
                 .inset(by: 1.5)
-                .stroke(Color.white.opacity(0.34), lineWidth: 0.5)
+                .stroke(Color.white.opacity(isDark ? 0.12 : 0.34), lineWidth: 0.5)
                 .padding(1)
         }
         .clipShape(
