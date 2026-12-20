@@ -60,6 +60,7 @@ public struct IslandPalette {
     public let faint: Color
     /// 描边色（上/下），用于模拟玻璃高光与暗边
     public let strokeTop: Color
+    /// 描边色（上/下），用于模拟玻璃高光与暗边
     public let strokeBottom: Color
     /// 圆角
     public let cornerRadius: CGFloat
@@ -129,4 +130,8 @@ public enum MusicIslandConfig {
     public static let refreshRequestKey = "island.refresh.requested"
     /// 歌词翻译开关（App 内译文副行 + 锁屏译文行）
     public static let translationKey = "island.translation.enabled"
+    /// v1.6：歌词繁→简转换开关（默认开启；全端一致）。
+    public static let simplifiedKey = "island.lyrics.simplified"
+    /// v1.6：每首歌的歌词偏移（秒）持久化前缀，后接归一化「歌名|歌手」。
+    public static let lyricOffsetPrefix = "island.lyric.offset."
 }
