@@ -32,6 +32,8 @@ final class LyricsCoordinator {
     private var lastState: LyricsActivityAttributes.ContentState?
     private var lastIsPlaying: Bool?
     private var lastLyricsFingerprint: String = ""
+    /// 已为哪首歌补推过「刚拿到的封面」；防止封面因极端预算仍装不下时每个 tick 都触发推送。
+    private var artworkRetryKey: String?
     private var currentActivityTrackKey: String?
     private var isPushing = false
     /// 锁屏刷新键（LiveActivityIntent）发出的进程内通知 token；nonisolated(unsafe) 供 deinit 注销。
@@ -151,9 +153,15 @@ final class LyricsCoordinator {
     /// 消费锁屏刷新键写入的标记：重载当前曲目的歌词并重新锚定 Live Activity。
     /// 同时兼容「intent 在扩展进程执行、通知没送到 App」的情况——App 回到前台时再检查一次标记。
     func consumeRefreshRequest() {
-        guard let defaults = groupDefaults,
-              defaults.bool(forKey: MusicIslandConfig.refreshRequestKey) else { return }
-        defaults.set(false, forKey: MusicIslandConfig.refreshRequestKey)
+        let group = groupDefaults
+        let standard = UserDefaults.standard
+        let requested = (group?.bool(forKey: MusicIslandConfig.refreshRequestKey) ?? false)
+            || standard.bool(forKey: MusicIslandConfig.refreshRequestKey)
+        guard requested else { return }
+        group?.set(false, forKey: MusicIslandConfig.refreshRequestKey)
+        standard.set(false, forKey: MusicIslandConfig.refreshRequestKey)
+        // 先读到最新、正确的播放进度，再重载歌词；避免用旧快照（甚至旧的 0 读数）把锚点重置回 0。
+        monitor.refreshNow()
         refreshMatch()
     }
 
@@ -192,6 +200,9 @@ final class LyricsCoordinator {
 
     /// 重新匹配：剔除本地缓存后强制走网络，覆盖曲库更新或上次误匹配。
     func refreshMatch() {
+        // v1.5：重载前先拉一次最新快照。真机上旧快照的 elapsed 可能是 0（进度读取失败），
+        // 若不刷新就 push，会把正确的锚点重置回 0，锁屏/灵动岛再次从 0:00 起算。
+        monitor.refreshNow()
         guard let snapshot = monitor.snapshot, !snapshot.isEmpty else { return }
         provider.removeCached(query: makeQuery(snapshot))
         lastTrackKey = nil
@@ -286,6 +297,11 @@ final class LyricsCoordinator {
         let currentLineText = currentLineText(lyrics: lyrics, elapsed: snapshot.playbackElapsed(at: now))
         let wantedTranslation = translationEnabled ? translations[currentLineText] : nil
         if state.translation != wantedTranslation {
+            return true
+        }
+        // 封面后到（系统源刚拿到 / iTunes 兜底刚下载完）：已下发状态没有内嵌封面、快照现在有了 → 推送一次
+        if snapshot.artworkData != nil, state.artworkData == nil, artworkRetryKey != snapshot.cacheKey {
+            artworkRetryKey = snapshot.cacheKey
             return true
         }
         return false
@@ -394,7 +410,7 @@ final class LyricsCoordinator {
             title: snapshot.title,
             artist: snapshot.artist,
             artworkFileName: artworkFileName,
-            artworkData: ArtworkStore.inlineThumbnail(from: snapshot.artworkData),
+            artworkData: nil,
             isPlaying: snapshot.isPlaying,
             theme: theme,
             duration: snapshot.duration,
@@ -405,16 +421,27 @@ final class LyricsCoordinator {
             hasSyncedLyrics: lyrics.isSynced && !lyrics.lines.isEmpty,
             translation: currentTranslation
         )
-        // ActivityKit 硬上限 4KB（编码后整包必须 < 4096 字节）：
-        // 先丢内嵌封面（回退容器文件 / 占位），仍超限再从窗口尾部逐行收缩（至少保留当前行前后 3 行）。
+        // ActivityKit 硬上限 4KB（编码后整包必须 < 4096 字节）。v1.5：预算 3800 留足余量，
+        // 且**优先保封面**——旧逻辑先塞 1400B 封面再整包量超就丢封面，长歌词下必然丢图。
+        // 新顺序：① 文字本身超预算才裁窗口尾部（至少留 6 行）；② 在剩余预算内从大到小挑内嵌封面；
+        // ③ 极端情况（超长译文）再裁窗口；④ 仍超才丢封面兜底。
         func encodedSize(_ value: LyricsActivityAttributes.ContentState) -> Int {
             (try? JSONEncoder().encode(value))?.count ?? 0
         }
-        if encodedSize(state) > 3600 {
+        let budget = 3800
+        while state.window.count > 6 && encodedSize(state) > budget - 700 {
+            state.window.removeLast()
+        }
+        for candidate in ArtworkStore.inlineThumbnailCandidates(from: snapshot.artworkData) {
+            state.artworkData = candidate
+            if encodedSize(state) <= budget { break }
             state.artworkData = nil
-            while state.window.count > 4 && encodedSize(state) > 3600 {
-                state.window.removeLast()
-            }
+        }
+        while state.window.count > 4 && encodedSize(state) > budget {
+            state.window.removeLast()
+        }
+        if encodedSize(state) > budget {
+            state.artworkData = nil
         }
         return state
     }
