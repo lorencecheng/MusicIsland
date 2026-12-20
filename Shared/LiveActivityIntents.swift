@@ -72,6 +72,9 @@ struct MusicIslandRefreshIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         await MainActor.run {
+            // Intent 由系统在 App 进程内执行：进程内通知是主路径；标记位同时写标准域与 App Group，
+            // 兼容「App 刚被拉起、观察者尚未注册」与「自签环境 App Group 不可用」两种情况。
+            UserDefaults.standard.set(true, forKey: MusicIslandConfig.refreshRequestKey)
             UserDefaults(suiteName: MusicIslandConfig.appGroupID)?
                 .set(true, forKey: MusicIslandConfig.refreshRequestKey)
             NotificationCenter.default.post(name: .musicIslandRefreshRequested, object: nil)
