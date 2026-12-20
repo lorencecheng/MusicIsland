@@ -21,6 +21,10 @@ public struct LyricsActivityAttributes: ActivityAttributes {
         public var artist: String
         /// 封面文件名（已写入 App Group 容器，Widget 直接按文件名读取，见 ArtworkStore）
         public var artworkFileName: String?
+        /// 封面缩略图（JPEG，原始字节 ≤ 1.4KB）。v1.4 新增：锁屏卡片由系统独立快照进程渲染，
+        /// 读 App Group 文件会静默失败、退化成占位音符；把极小缩略图直接随 ContentState 下发后，
+        /// 锁屏与灵动岛都从同一份内存数据解码，不再依赖容器文件权限。整体 JSON 由 App 侧守卫在 4KB 内。
+        public var artworkData: Data?
         /// 是否正在播放（暂停时 Widget 冻结时钟）
         public var isPlaying: Bool
         /// 当前选用的视觉风格
@@ -42,6 +46,7 @@ public struct LyricsActivityAttributes: ActivityAttributes {
             title: String,
             artist: String,
             artworkFileName: String? = nil,
+            artworkData: Data? = nil,
             isPlaying: Bool,
             theme: IslandTheme,
             duration: TimeInterval,
@@ -54,6 +59,7 @@ public struct LyricsActivityAttributes: ActivityAttributes {
             self.title = title
             self.artist = artist
             self.artworkFileName = artworkFileName
+            self.artworkData = artworkData
             self.isPlaying = isPlaying
             self.theme = theme
             self.duration = duration
@@ -79,20 +85,27 @@ public struct LyricsActivityAttributes: ActivityAttributes {
         }
 
         /// 某一时刻应展示的窗口行下标（0 起）。无歌词时返回 nil。
+        ///
+        /// v1.4 修复：`window[i].offset` 是「相对 anchorDate 的秒数」（可为负），不是整首歌的绝对进度。
+        /// 旧实现拿它和 `elapsed(at:)`（如 1:50 = 110s）比较，110 永远大于窗口内所有 offset，
+        /// 于是恒定返回窗口最后一行——锁屏/展开态的「当前句」因此落到 8 行窗口的末行（常为空行或间奏行）；
+        /// 同时 Coordinator 的 `windowIndex >= refreshThreshold` 恒为真，每 0.5s 疯狂推送触发系统节流。
+        /// 现在改为与「距锚点经过的秒数」比较；暂停时进度冻结，按 0 处理。
         public func windowIndex(at now: Date) -> Int? {
             guard !window.isEmpty else { return nil }
-            let t = elapsed(at: now)
+            let sinceAnchor: TimeInterval = isPlaying ? max(0, now.timeIntervalSince(anchorDate)) : 0
             var answer = 0
             for (i, line) in window.enumerated() {
-                if line.offset <= t + 0.001 { answer = i } else { break }
+                if line.offset <= sinceAnchor + 0.001 { answer = i } else { break }   // 1ms 容差仅吸收浮点误差，不做提前切换
             }
             return answer
         }
 
-        /// 当前行的起始时刻（用于让滚动动画从本行开始时计时）
+        /// 当前行的起始时刻（用于让滚动动画从本行开始时计时）。
+        /// offset 已是相对 anchorDate 的秒数，直接相加；旧实现多减了一次 anchorElapsed，滚动相位整体错位。
         public func lineStartDate(index: Int) -> Date {
             guard window.indices.contains(index) else { return anchorDate }
-            return anchorDate.addingTimeInterval(window[index].offset - anchorElapsed)
+            return anchorDate.addingTimeInterval(window[index].offset)
         }
     }
 
@@ -121,12 +134,17 @@ public struct WindowLine: Codable, Hashable, Identifiable, Sendable {
 
 public enum LyricWindowBuilder {
 
-    /// 单个窗口包含的最大行数（需保证 ContentState < 4KB）
-    public static let windowSize = 8
-    /// 当当前行推进到窗口第 N 行时，触发一次窗口重建
+    /// 单个窗口包含的最大行数。v1.4：8 → 48。窗口按「当前行前一行 → 歌曲结束」截取，
+    /// 常见歌曲整首剩余歌词（约 20–40 行）能一次装下，Widget 仅凭 ContentState 即可本地推导到歌尾，
+    /// 即使 App 被系统挂起、Audio 保活被掐断，锁屏 / 灵动岛的歌词仍与歌曲同步走完整首。
+    /// 整包体积由 App 侧 4KB 守卫控制（超限先丢内嵌封面、再从窗口尾部收缩）。
+    public static let windowSize = 48
+    /// 窗口将尽阈值：当前行推进到窗口末段（且至少越过该下标）才触发一次重建。
+    /// 窗口通常已覆盖到歌尾，整首歌几乎不再需要中途推送；只有超长歌词（>48 行）才会续窗。
     public static let refreshThreshold = 4
 
     /// 以 `elapsed` 时刻为锚点，从整首歌词里截取窗口。
+    /// 起点取 `current - 1`（不是 current），让间奏空行期间 Widget 有「上一句」可回退展示。
     public static func build(
         lyrics: SyncedLyrics,
         elapsed: TimeInterval,
@@ -135,12 +153,13 @@ public enum LyricWindowBuilder {
     ) -> (window: [WindowLine], firstIndex: Int) {
         guard !lyrics.lines.isEmpty else { return ([], 0) }
         let current = lyrics.index(at: elapsed) ?? 0
-        let end = min(lyrics.lines.count, current + size)
-        let slice = lyrics.lines[current..<end]
+        let start = max(0, current - 1)
+        let end = min(lyrics.lines.count, start + size)
+        let slice = lyrics.lines[start..<end]
         let window = slice.map { line -> WindowLine in
             // 歌词时间 -> 相对 anchorDate 的偏移（考虑 offset 与当前进度）
             WindowLine(offset: line.time - lyrics.offset - elapsed, text: line.text)
         }
-        return (window, current)
+        return (window, start)
     }
 }
