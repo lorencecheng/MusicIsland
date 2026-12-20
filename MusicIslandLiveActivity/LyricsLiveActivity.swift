@@ -43,17 +43,25 @@ struct LyricsLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                if #available(iOS 26.0, *) {
+                #if compiler(>=6.3)
+                if #available(iOS 27.0, *) {
                     IslandAdaptiveLeading(state: context.state)
                 } else {
                     IslandCompactLeading(state: context.state)
                 }
+                #else
+                IslandCompactLeading(state: context.state)
+                #endif
             } compactTrailing: {
-                if #available(iOS 26.0, *) {
+                #if compiler(>=6.3)
+                if #available(iOS 27.0, *) {
                     IslandAdaptiveTrailing(state: context.state)
                 } else {
                     IslandCompactTrailing(state: context.state)
                 }
+                #else
+                IslandCompactTrailing(state: context.state)
+                #endif
             } minimal: {
                 IslandMinimal(state: context.state)
             }
