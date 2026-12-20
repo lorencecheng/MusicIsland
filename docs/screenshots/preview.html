@@ -1,16 +1,384 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MusicIsland v1.4 · 苹果白色玻璃 · 单主题预览</title>
+<title>MusicIsland v1.7 · 苹果白色玻璃 · 高保真复刻页</title>
 <style>
-body{margin:0;background:#ECEBE7;color:#0B0D12;font-family:-apple-system,"SF Pro Text","PingFang SC","Noto Sans CJK SC",sans-serif}
-header{padding:36px 44px 12px}
-h1{font-size:34px;line-height:41px;font-weight:800;letter-spacing:-.5px;margin:0}
-p{color:#5F6B7A;font-size:14px;line-height:21px;margin:8px 0 0;max-width:760px}
-main{padding:12px 44px 44px}
-[data-theme="whiteGlass"] img{width:100%;height:auto;border-radius:18px;display:block;box-shadow:0 24px 60px -30px rgba(20,30,50,.45)}
-footer{padding:0 44px 30px;color:#5F6B7A;font-size:12px}
-</style></head><body>
-<header><h1>苹果白色玻璃</h1><p>v1.4 唯一主题：明亮通透的 Liquid Glass 只用于浮动功能层；主界面 · 锁屏实时活动 · 灵动岛展开 / 紧凑 / 极简五态。胶片沙龙（cine）与液态玻璃（glass）已下线。</p></header>
-<main><section data-theme="whiteGlass"><img src="style-01-white-glass.png" alt="MusicIsland 苹果白色玻璃高保真设计稿"></section></main>
-<footer>MusicIsland · build 3 · 1.4</footer>
+:root{
+  --ink:#0B0D12; --ink-2:#3A4351; --ink-3:#5F6B7A;
+  --accent:#0071EC; --paper:#ECEBE7; --line:rgba(11,13,18,.08);
+  --sans:-apple-system,"SF Pro Text","PingFang SC","Noto Sans CJK SC",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--paper);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+body{padding:40px 44px 48px}
+
+/* ---------- editorial header ---------- */
+.board-head{max-width:1180px;margin:0 auto 30px}
+.board-head .kicker{font-size:11px;letter-spacing:1.8px;font-weight:700;color:var(--ink-3);text-transform:uppercase}
+.board-head h1{font-size:34px;line-height:41px;font-weight:800;letter-spacing:-.5px;margin-top:10px}
+.board-head p{font-size:13.5px;line-height:21px;color:var(--ink-2);margin-top:10px;max-width:780px;font-weight:500}
+.board-head .mock-note{display:inline-block;margin-top:12px;font-size:11px;line-height:16px;color:var(--ink-3);border:.5px solid rgba(11,13,18,.14);border-radius:8px;padding:5px 10px}
+
+/* ---------- shared section frame ---------- */
+section{max-width:1180px;margin:0 auto 34px}
+.sec-label{font-size:11px;letter-spacing:1.6px;font-weight:700;color:var(--ink-3);text-transform:uppercase;margin:0 4px 12px}
+.panel{background:rgba(255,255,255,.42);border-radius:30px;padding:24px 26px;box-shadow:0 0 0 .5px rgba(11,13,18,.08),0 1px 0 rgba(255,255,255,.9) inset}
+.v17-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:22px}
+.v17-grid .panel{display:flex;flex-direction:column;align-items:center;gap:14px}
+.panel .cap{font-size:12px;line-height:17px;color:var(--ink-2);text-align:center;font-weight:500}
+.panel .cap b{color:var(--ink);font-weight:700}
+
+/* ================= PHONE · 主界面（RootView.swift） ================= */
+.phone{position:relative;width:420px;height:896px;border-radius:58px;background:#141518;padding:10px;
+  box-shadow:0 2px 0 rgba(255,255,255,.35) inset,0 44px 80px -28px rgba(24,32,48,.45),0 16px 30px -16px rgba(24,32,48,.28)}
+.screen{position:relative;width:100%;height:100%;border-radius:48px;overflow:hidden;
+  background:
+   radial-gradient(520px 420px at 10% -4%,rgba(255,204,102,.42),rgba(255,204,102,0) 66%),
+   radial-gradient(560px 560px at 108% 26%,rgba(128,176,255,.38),rgba(128,176,255,0) 70%),
+   radial-gradient(560px 480px at 12% 110%,rgba(176,208,255,.45),rgba(176,208,255,0) 70%),
+   linear-gradient(180deg,#FBFCFE 0%,#F1F3F8 52%,#E7ECF4 100%)}
+.island{position:absolute;top:13px;left:50%;transform:translateX(-50%);width:122px;height:35px;border-radius:20px;background:#000;z-index:5}
+.status{position:absolute;top:17px;left:0;right:0;padding:0 34px;display:flex;justify-content:space-between;align-items:center;font-size:15.5px;font-weight:700;color:var(--ink);z-index:4}
+.status .r{display:flex;align-items:center;gap:6px}
+.sig{display:flex;align-items:flex-end;gap:2px;height:11px}
+.sig i{display:block;width:3px;background:var(--ink);border-radius:1px}
+.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:6px}.sig i:nth-child(3){height:8.5px}.sig i:nth-child(4){height:11px}
+.bat{width:25px;height:12px;border:1.5px solid rgba(11,13,18,.45);border-radius:4px;position:relative}
+.bat:before{content:"";position:absolute;inset:1.5px;right:6px;background:var(--ink);border-radius:1.5px}
+.bat:after{content:"";position:absolute;right:-4px;top:3.2px;width:2px;height:4px;border-radius:0 2px 2px 0;background:rgba(11,13,18,.45)}
+
+.content{position:absolute;inset:0;padding:66px 24px 0;display:flex;flex-direction:column}
+.large-title{font-size:34px;line-height:41px;font-weight:800;letter-spacing:-.5px;color:var(--ink);margin-top:6px}
+.sub-status{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:13px;line-height:18px;font-weight:600;color:var(--ink-3)}
+.dot{width:7px;height:7px;border-radius:50%;background:#28A745;box-shadow:0 0 0 3px rgba(40,167,69,.16)}
+
+.hero{display:flex;align-items:center;margin-top:22px}
+.cover{width:96px;height:96px;border-radius:24px;object-fit:cover;flex:none;
+  box-shadow:0 18px 34px -14px rgba(30,40,60,.42),0 2px 6px rgba(30,40,60,.12)}
+.hero-txt{margin-left:18px;flex:1;min-width:0}
+.eyebrow{font-size:11px;line-height:13px;letter-spacing:1.9px;font-weight:700;color:var(--ink-3);text-transform:uppercase}
+.hero h2{font-size:27px;line-height:33px;font-weight:800;letter-spacing:-.3px;margin-top:6px;color:var(--ink)}
+.hero .artist{font-size:15px;line-height:20px;font-weight:500;color:var(--ink-3);margin-top:2px}
+.progress{margin-top:16px}
+.bar{height:3px;border-radius:2px;background:rgba(11,13,18,.12);position:relative;overflow:hidden}
+.bar>i{position:absolute;left:0;top:0;bottom:0;width:80.6%;background:linear-gradient(90deg,#4DAEFF,var(--accent));border-radius:2px;box-shadow:0 0 6px rgba(0,113,236,.45)}
+.times{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;line-height:16px;font-weight:600;color:var(--ink-3);font-variant-numeric:tabular-nums;letter-spacing:.2px}
+
+.lyrics{margin-top:26px}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline}
+.sec-head b{font-size:11px;letter-spacing:2px;font-weight:700;color:var(--ink-3);text-transform:uppercase}
+.sec-head span{font-size:11px;font-weight:600;color:var(--ink-3)}
+.stack{margin-top:12px}
+.ln{font-weight:500;color:var(--ink-3);margin-top:6px;letter-spacing:.1px}
+.ln.prev1{font-size:17px;line-height:24px;color:var(--ink-3)}
+.ln.now{font-size:29px;line-height:37px;font-weight:800;color:var(--ink);letter-spacing:-.3px;margin-top:8px}
+.ln.next1{font-size:19px;line-height:26px;font-weight:600;color:var(--ink-2);margin-top:8px}
+
+.list{margin-top:auto;margin-bottom:106px;background:rgba(255,255,255,.92);border-radius:24px;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 0 0 .5px rgba(11,13,18,.07),0 12px 26px -18px rgba(30,40,60,.30)}
+.row{display:flex;align-items:center;min-height:64px;padding:0 16px;gap:13px}
+.row + .row:before{content:"";position:absolute;top:0;left:62px;right:0;height:.5px;background:var(--line)}
+.row + .row{position:relative}
+.tile{width:34px;height:34px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center}
+.tile.glass{background:linear-gradient(160deg,#FFFFFF,#DDE7F5);box-shadow:0 0 0 .5px rgba(11,13,18,.10) inset,0 3px 8px -3px rgba(30,40,60,.25)}
+.tile.blue{background:linear-gradient(180deg,#2F97FF,#0071EC);box-shadow:0 3px 8px -3px rgba(0,113,236,.5)}
+.r-main{flex:1;min-width:0}
+.r-main b{display:block;font-size:16px;line-height:21px;font-weight:600;color:var(--ink)}
+.r-main span{display:block;font-size:12.5px;line-height:17px;font-weight:500;color:var(--ink-3);margin-top:1px}
+.swatch{width:56px;height:34px;border-radius:10px;flex:none;background:
+  radial-gradient(24px 20px at 80% 0%,rgba(255,204,102,.9),transparent 70%),
+  radial-gradient(30px 24px at 10% 100%,rgba(128,176,255,.85),transparent 70%),#F3F5F9;
+  box-shadow:0 0 0 .5px rgba(11,13,18,.10) inset;position:relative;overflow:hidden}
+.swatch i{position:absolute;left:7px;right:7px;height:5px;border-radius:3px;background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.66));box-shadow:0 1px 2px rgba(30,40,60,.18)}
+.swatch i:nth-child(1){top:8px;right:20px}.swatch i:nth-child(2){top:16px;right:13px}.swatch i:nth-child(3){top:24px;right:24px}
+.chev{width:8px;height:8px;border-right:2px solid rgba(11,13,18,.30);border-bottom:2px solid rgba(11,13,18,.30);transform:rotate(-45deg);flex:none;margin-right:4px}
+
+.floatbar{position:absolute;left:16px;right:16px;bottom:24px;height:66px;border-radius:33px;padding:7px;z-index:6;
+  background:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.50));
+  -webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7);
+  box-shadow:0 0 0 .5px rgba(11,13,18,.10),0 1px 0 rgba(255,255,255,.95) inset,0 14px 30px -12px rgba(24,36,60,.34)}
+.cta{height:52px;border-radius:26px;background:linear-gradient(180deg,#1A86F4,#0071EC);display:flex;align-items:center;justify-content:center;gap:9px;color:#fff;font-size:16px;font-weight:700;letter-spacing:.2px;box-shadow:0 1px 0 rgba(255,255,255,.28) inset,0 8px 18px -8px rgba(0,113,236,.65)}
+.stop{width:11px;height:11px;border-radius:2.5px;background:#fff}
+.homebar{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:rgba(11,13,18,.78);z-index:7}
+
+/* ================= 锁屏纯歌词卡（LockScreenLyricsView.swift） ================= */
+.lockcard{width:360px;border-radius:26px;padding:15px 18px 13px;position:relative;overflow:hidden}
+.lockcard.light{
+  background:linear-gradient(180deg,rgba(255,255,255,.84),rgba(255,255,255,.68) 55%,rgba(255,255,255,.58));
+  box-shadow:0 14px 28px -12px rgba(30,40,60,.28),inset 0 0 0 1px rgba(255,255,255,.98);}
+.lockcard.light:before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+   radial-gradient(250px 200px at 0% 0%,rgba(255,224,150,.30),transparent 70%),
+   radial-gradient(250px 200px at 100% 100%,rgba(143,184,255,.22),transparent 70%);}
+.lockcard.light:after{content:"";position:absolute;left:0;right:0;top:0;height:52%;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.10),transparent)}
+.lockcard.dark{
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.10) 55%,rgba(255,255,255,.07));
+  background-color:#171B22;
+  box-shadow:0 14px 28px -12px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.30);}
+.lockcard.dark:before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+   radial-gradient(250px 200px at 0% 0%,rgba(255,224,150,.16),transparent 70%),
+   radial-gradient(250px 200px at 100% 100%,rgba(143,184,255,.14),transparent 70%);}
+.lockcard.dark:after{content:"";position:absolute;left:0;right:0;top:0;height:52%;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04),transparent)}
+.lk-stack{position:relative;z-index:1;display:flex;flex-direction:column;gap:3px}
+.lk-prev{font-size:12.5px;line-height:17px;font-weight:500;color:#5F6B7A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk-cur{font-size:21px;line-height:27px;font-weight:800;letter-spacing:-.2px;color:#0B0D12;margin-top:3px;height:54px;overflow:hidden}
+.lk-next{font-size:12.5px;line-height:17px;font-weight:500;color:#5F6B7A;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lockcard.dark .lk-prev,.lockcard.dark .lk-next{color:rgba(255,255,255,.72)}
+.lockcard.dark .lk-cur{color:#fff}
+.lk-bottom{position:relative;z-index:1;display:flex;align-items:center;gap:8px;margin-top:11px}
+.lk-prog{flex:1;height:1.5px;border-radius:1px;background:rgba(11,13,18,.10);overflow:hidden;position:relative}
+.lockcard.dark .lk-prog{background:rgba(255,255,255,.16)}
+.lk-prog>i{position:absolute;left:0;top:0;bottom:0;width:80.6%;background:rgba(0,113,236,.86);border-radius:1px}
+.lk-time{font-size:10.5px;line-height:15px;font-weight:500;color:rgba(95,107,122,.82);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lockcard.dark .lk-time{color:rgba(255,255,255,.59)}
+.lk-refresh{width:26px;height:24px;display:flex;align-items:center;justify-content:center;color:rgba(95,107,122,.62);flex:none}
+.lockcard.dark .lk-refresh{color:rgba(255,255,255,.45)}
+
+/* ================= 灵动岛（系统黑底，IslandCompactViews / IslandExpandedView） ================= */
+.di{background:#000;color:#fff;position:relative;overflow:hidden}
+.di-compact{width:auto;height:38px;border-radius:19px;display:flex;align-items:center;padding:0 10px 0 16px;gap:10px;box-shadow:0 12px 22px -14px rgba(0,0,0,.6)}
+.di-compact .txt{flex:1;min-width:0;font-size:13px;line-height:20px;font-weight:600;color:rgba(255,255,255,.96);max-width:44px;white-space:nowrap;overflow:hidden}
+.di-compact .cv{width:26px;height:26px;border-radius:8px;object-fit:cover;flex:none}
+.di-minimal{width:29px;height:29px;border-radius:50%;position:relative;overflow:hidden;background:#000}
+.di-minimal img{width:24px;height:24px;border-radius:12px;object-fit:cover;display:block;margin:auto}
+.di-minimal .mask{position:absolute;inset:0;background:rgba(0,0,0,.38)}
+.di-minimal .snippet{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:#fff;text-shadow:0 0 2px rgba(0,0,0,.9)}
+.di-minimal svg{position:absolute;inset:0}
+.di-expanded{width:360px;border-radius:44px;padding:12px 18px;display:flex;flex-direction:column;gap:8px;box-shadow:0 20px 36px -20px rgba(0,0,0,.65)}
+.di-top{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:rgba(255,255,255,.68)}
+.di-top .cv{width:22px;height:22px;border-radius:6px;object-fit:cover;flex:none}
+.di-top .rt{margin-left:auto;font-variant-numeric:tabular-nums}
+.di-stack{text-align:center;display:flex;flex-direction:column;gap:3px}
+.di-stack .p,.di-stack .n{font-size:12.5px;line-height:17px;font-weight:500;color:rgba(255,255,255,.58);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.di-stack .c{font-size:18px;line-height:24px;font-weight:700;letter-spacing:.2px;color:#fff;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.di-stack .n{margin-top:3px}
+.di-ctrl{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:3px}
+.di-ctrl svg{display:block}
+
+/* ================= Today 小组件（MusicIslandWidget.swift） ================= */
+.wg{background:linear-gradient(135deg,#FDFEFF,#EAF0F8);display:flex;flex-direction:column;overflow:hidden}
+.wg .cv{object-fit:cover;border:1px solid rgba(255,255,255,.75);box-shadow:0 4px 10px -4px rgba(20,30,40,.35)}
+.w-small{width:155px;height:155px;border-radius:22px;padding:12px;gap:6px}
+.w-small .w-cur{font-size:16px;line-height:1.2;height:2.4em}
+.w-small .w-top{display:flex;gap:8px;align-items:center;min-width:0}
+.w-small .cv{width:34px;height:34px;border-radius:9px;flex:none}
+.w-title{font-size:12.5px;font-weight:600;color:#0B0D12;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.w-artist{font-size:10.5px;font-weight:500;color:#5F6B7A;line-height:14px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.w-cur{font-size:18px;font-weight:700;color:#0B0D12;line-height:1.22;height:2.44em;overflow:hidden}
+.w-next{font-size:11.5px;font-weight:500;color:rgba(95,107,122,.86);line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.w-bar{height:3px;border-radius:2px;background:rgba(11,13,18,.12);position:relative;overflow:hidden;flex:none}
+.w-bar>i{position:absolute;left:0;top:0;bottom:0;width:80.6%;background:#0071EC;border-radius:2px}
+.w-time{display:flex;justify-content:space-between;font-size:10px;font-weight:600;color:#5F6B7A;font-variant-numeric:tabular-nums;flex:none}
+.w-medium{width:329px;height:155px;border-radius:22px;padding:14px;flex-direction:row;align-items:center;gap:13px}
+.w-medium .cv{width:86px;height:86px;border-radius:16px;flex:none}
+.w-medium .w-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.w-medium .w-title{font-size:14px}
+.w-medium .w-cur{font-size:19px}
+.w-medium .w-next{font-size:12px}
+.w-accessory{width:180px;height:104px;border-radius:20px;background:rgba(28,32,40,.72);padding:12px;gap:2px;color:#fff}
+.w-accessory .a-head{display:flex;gap:4px;align-items:center;color:rgba(255,255,255,.86);font-size:11px;font-weight:600;min-width:0}
+.w-accessory .a-head span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.w-accessory .a-cur{font-size:15px;font-weight:700;color:#fff;line-height:1.25;margin-top:2px;height:2.5em;overflow:hidden}
+.w-accessory .a-next{font-size:11.5px;font-weight:500;color:rgba(255,255,255,.68);line-height:15px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+.foot{max-width:1180px;margin:18px auto 0;font-size:11px;letter-spacing:.6px;color:rgba(11,13,18,.45);text-align:center}
+</style></head>
+<body>
+
+<div class="board-head" data-theme="whiteGlass">
+  <div class="kicker">MUSICISLAND · V1.7 · SINGLE THEME</div>
+  <h1>苹果白色玻璃 · v1.7 复刻总览</h1>
+  <p>主界面 · 锁屏纯歌词卡（浅色 / 深色变体）· 灵动岛紧凑 / 极简 / 展开 · Today 小组件 systemSmall / systemMedium / accessoryRectangular。色值、字号、间距与圆角均取自 SwiftUI 源码。</p>
+  <span class="mock-note">设计复刻 mock —— 非真机截图；封面为占位素材。示例曲目：周杰伦《上海一九四三》3:16，播放至 2:38。</span>
+</div>
+
+<main data-theme="whiteGlass">
+
+<!-- ================= 主界面 row-01 ================= -->
+<section id="row-01">
+  <div class="phone"><div class="screen">
+    <div class="island"></div>
+    <div class="status"><span>17:04</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="bat"></span></span></div>
+
+    <div class="content">
+      <div class="large-title">灵动岛歌词</div>
+      <div class="sub-status"><span class="dot"></span>实时活动运行中</div>
+
+      <div class="hero">
+        <img class="cover" src="data:image/jpeg;base64,__B1__" alt="专辑封面占位">
+        <div class="hero-txt">
+          <div class="eyebrow">正在播放</div>
+          <h2>上海一九四三</h2>
+          <div class="artist">周杰伦</div>
+        </div>
+      </div>
+      <div class="progress">
+        <div class="bar"><i></i></div>
+        <div class="times"><span>2:38</span><span>3:16</span></div>
+      </div>
+
+      <div class="lyrics">
+        <div class="sec-head"><b>歌词</b><span>LRCLIB · 时长已校验</span></div>
+        <div class="stack">
+          <div class="ln prev1">姥姥当年酿的豆瓣酱</div>
+          <div class="ln now">我对着黑白照片开始想象 爸和妈当年的模样</div>
+          <div class="ln next1">说着一口吴侬软语的姑娘缓缓走过外滩</div>
+        </div>
+      </div>
+
+      <div class="list">
+        <div class="row">
+          <div class="tile glass">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="2" y="3" width="14" height="12" rx="4" stroke="#0B0D12" stroke-width="1.6"/><path d="M9 3v12" stroke="#0B0D12" stroke-width="1.6"/><rect x="9" y="3" width="7" height="12" rx="4" fill="#0B0D12" opacity=".85"/></svg>
+          </div>
+          <div class="r-main"><b>苹果白色玻璃</b><span>唯一外观 · 明亮通透 · 系统级玻璃</span></div>
+          <div class="swatch"><i></i><i></i><i></i></div>
+        </div>
+        <div class="row">
+          <div class="tile blue">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M2.5 5h13M2.5 9h13M2.5 13h13" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="6.2" cy="5" r="2" fill="#fff"/><circle cx="11.6" cy="9" r="2" fill="#fff"/><circle cx="7.4" cy="13" r="2" fill="#fff"/></svg>
+          </div>
+          <div class="r-main"><b>设置</b><span>偏移校准 · 繁简转换 · 歌词匹配</span></div>
+          <div class="chev"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="floatbar"><div class="cta"><span class="stop"></span>关闭灵动岛歌词</div></div>
+    <div class="homebar"></div>
+  </div></div>
+</section>
+
+<!-- ================= v1.7 区块 ================= -->
+<section class="v17-grid">
+
+  <div class="panel" id="v17-lockscreen-light">
+    <div class="sec-label" style="margin:0">锁屏纯歌词卡 · 浅色</div>
+    <div class="lockcard light">
+      <div class="lk-stack">
+        <div class="lk-prev">姥姥当年酿的豆瓣酱</div>
+        <div class="lk-cur">我对着黑白照片开始想象 爸和妈当年的模样</div>
+        <div class="lk-next">说着一口吴侬软语的姑娘缓缓走过外滩</div>
+      </div>
+      <div class="lk-bottom">
+        <div class="lk-prog"><i></i></div>
+        <div class="lk-time">2:38 · 剩 0:38</div>
+        <div class="lk-refresh">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M13.2 6.2A5.6 5.6 0 1 0 13.4 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M13.6 2.6v3.8H9.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="cap">三行歌词（上句 12.5 / 当前 21 加粗 / 下句 12.5）+ 1.5pt 进度线 + 弱化时间与刷新键；白玻璃渐变 0.84→0.68→0.58。</div>
+  </div>
+
+  <div class="panel" id="v17-lockscreen-dark">
+    <div class="sec-label" style="margin:0">锁屏纯歌词卡 · 深色变体</div>
+    <div class="lockcard dark">
+      <div class="lk-stack">
+        <div class="lk-prev">姥姥当年酿的豆瓣酱</div>
+        <div class="lk-cur">我对着黑白照片开始想象 爸和妈当年的模样</div>
+        <div class="lk-next">说着一口吴侬软语的姑娘缓缓走过外滩</div>
+      </div>
+      <div class="lk-bottom">
+        <div class="lk-prog"><i></i></div>
+        <div class="lk-time">2:38 · 剩 0:38</div>
+        <div class="lk-refresh">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M13.2 6.2A5.6 5.6 0 1 0 13.4 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M13.6 2.6v3.8H9.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="cap">深色模式优雅降级：墨底 #0F1217 78% + 白玻璃 0.16→0.10→0.07；主字纯白，次字白 72%（吏部 I2 整改，最差叠加 ≥4.5:1）。</div>
+  </div>
+
+  <div class="panel" id="v17-island-compact">
+    <div class="sec-label" style="margin:0">灵动岛 · 紧凑态</div>
+    <div class="di di-compact">
+      <span class="txt">我对着</span>
+      <img class="cv" src="data:image/jpeg;base64,__B2__" alt="封面缩略">
+    </div>
+    <div class="cap">左侧 3 字步进窗 13pt semibold 白 96%（受限宽度压 2 字）；右侧 26pt 封面圆角 8。</div>
+  </div>
+
+  <div class="panel" id="v17-island-minimal">
+    <div class="sec-label" style="margin:0">灵动岛 · 极简态</div>
+    <div class="di-minimal">
+      <img src="data:image/jpeg;base64,__B3__" alt="封面圆片">
+      <div class="mask"></div>
+      <div class="snippet">我对</div>
+      <svg width="29" height="29" viewBox="0 0 29 29" fill="none">
+        <circle cx="14.5" cy="14.5" r="12.5" stroke="rgba(255,255,255,.22)" stroke-width="2"/>
+        <circle cx="14.5" cy="14.5" r="12.5" stroke="#0071EC" stroke-width="2.4" stroke-linecap="round"
+          stroke-dasharray="63.5 15.1" transform="rotate(-90 14.5 14.5)"/>
+      </svg>
+    </div>
+    <div class="cap">29pt 圆片封面 + 黑 38% 遮罩 + 2 字 10.5pt 加粗白；外圈进度环 #0071EC 2.4pt，底环白 22%。</div>
+  </div>
+
+  <div class="panel" id="v17-island-expanded" style="grid-column:1 / -1">
+    <div class="sec-label" style="margin:0">灵动岛 · 长按展开态</div>
+    <div class="di di-expanded">
+      <div class="di-top"><img class="cv" src="data:image/jpeg;base64,__B4__" alt="封面"><span>上海一九四三</span><span class="rt">2:38 / 3:16</span></div>
+      <div class="di-stack">
+        <div class="p">姥姥当年酿的豆瓣酱</div>
+        <div class="c">我对着黑白照片开始想象 爸和妈当年的模样</div>
+        <div class="n">说着一口吴侬软语的姑娘缓缓走过外滩</div>
+      </div>
+      <div class="di-ctrl">
+        <svg width="26" height="18" viewBox="0 0 26 18"><rect x="1" y="1" width="3.2" height="16" rx="1" fill="#fff"/><path d="M24 1.5v15L8 9z" fill="#fff"/></svg>
+        <svg width="24" height="24" viewBox="0 0 24 24"><rect x="5" y="3" width="5" height="18" rx="1.6" fill="#fff"/><rect x="14" y="3" width="5" height="18" rx="1.6" fill="#fff"/></svg>
+        <svg width="26" height="18" viewBox="0 0 26 18"><path d="M2 1.5v15L18 9z" fill="#fff"/><rect x="21.8" y="1" width="3.2" height="16" rx="1" fill="#fff"/></svg>
+      </div>
+    </div>
+    <div class="cap">顶行 22pt 封面 + 歌名 11pt 白 68% / 右侧时间码；中间三行 12.5 白 58% · 18 加粗白 · 12.5 白 58%；底部三键 backward.fill / pause.fill / forward.fill，间距 26。</div>
+  </div>
+
+  <div class="panel" id="v17-widget-small">
+    <div class="sec-label" style="margin:0">Today 小组件 · systemSmall</div>
+    <div class="wg w-small">
+      <div class="w-top">
+        <img class="cv" src="data:image/jpeg;base64,__B5__" alt="封面">
+        <div><div class="w-title">上海一九四三</div><div class="w-artist">周杰伦</div></div>
+      </div>
+      <div style="flex:1"></div>
+      <div class="w-cur">我对着黑白照片开始想象 爸和妈当年的模样</div>
+      <div class="w-next">说着一口吴侬软语的姑娘缓缓走过外滩</div>
+      <div class="w-bar"><i></i></div>
+      <div class="w-time"><span>2:38</span><span>/ 3:16</span></div>
+    </div>
+    <div class="cap">小尺寸：封面 34 + 歌名 / 歌手；当前句 18 加粗、下一句 11.5；3pt 进度条与双时间码。</div>
+  </div>
+
+  <div class="panel" id="v17-widget-medium">
+    <div class="sec-label" style="margin:0">Today 小组件 · systemMedium</div>
+    <div class="wg w-medium">
+      <img class="cv" src="data:image/jpeg;base64,__B6__" alt="封面">
+      <div class="w-body">
+        <div><div class="w-title">上海一九四三</div><div class="w-artist">周杰伦</div></div>
+        <div style="flex:1"></div>
+        <div class="w-cur">我对着黑白照片开始想象 爸和妈当年的模样</div>
+        <div class="w-next">说着一口吴侬软语的姑娘缓缓走过外滩</div>
+        <div class="w-bar"><i></i></div>
+      </div>
+    </div>
+    <div class="cap">中尺寸：封面 86 圆角 16；歌名 14 加粗、当前句 19 加粗；横向排布。</div>
+  </div>
+
+  <div class="panel" id="v17-widget-accessory" style="grid-column:1 / -1">
+    <div class="sec-label" style="margin:0">Today 小组件 · accessoryRectangular</div>
+    <div class="wg w-accessory">
+      <div class="a-head">
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M6 12.5A2.5 2.5 0 1 1 6 7.5V2.5l6-1.5v6.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>上海一九四三</span>
+      </div>
+      <div class="a-cur">我对着黑白照片开始想象 爸和妈当年的模样</div>
+      <div class="a-next">说着一口吴侬软语的姑娘缓缓走过外滩</div>
+    </div>
+    <div class="cap">锁屏矩形组件：音符 + 歌名 11pt 白 86%；当前句 15 加粗白；下一句 11.5 白 68%。</div>
+  </div>
+
+</section>
+
+<div class="foot">MUSICISLAND · APPLE WHITE GLASS · V1.7 · DESIGN MOCK FOR REVIEW — NOT A DEVICE SCREENSHOT</div>
+</main>
 </body></html>
