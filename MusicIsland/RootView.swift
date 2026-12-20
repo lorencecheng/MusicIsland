@@ -1,260 +1,449 @@
 //
 //  RootView.swift
-//  MusicIsland · 主 App
+//  MusicIsland · 主 App（v1.4 · 苹果白色玻璃）
 //
-//  四段式主界面：当前播放卡 / 歌词实时预览 / 风格画廊 / 设置入口，
-//  底部固定主按钮「开启 / 关闭 灵动岛歌词」。
-//  视觉基调为深色底、克制留白、字体层级分明，不使用图标 emoji。
+//  布局（自上而下，全部在 L0 内容层，直接落在浅色光晕底上，不糊玻璃）：
+//  1. 原生 Large Title「灵动岛歌词」+ 实时活动状态行
+//  2. 正在播放：封面 96pt / 歌名 / 歌手 / 3pt 进度条 + 双时间码
+//  3. 歌词：无卡片、无描边，当前句 29pt 加粗墨色，相邻句逐级变淡
+//  4. 不透明白卡：外观「苹果白色玻璃」信息行 + 设置入口（不是玻璃，只是内容分组）
+//  唯一常驻玻璃：底部浮动胶囊栏（ultraThinMaterial + 白渐变 + 1pt 高光描边），内含强调蓝主按钮。
+//  颜色取自设计稿：墨 #0B0D12、次字 #5F6B7A、强调 #0071EC、底 #F2F4F8 → #E7ECF4。
 //
 
 import SwiftUI
 import UIKit
+
+/// 主 App 内部复用的白玻璃色板（与设计稿的对比度实测一致）。
+enum AppPalette {
+    /// 墨色主字 #0B0D12（on #F2F4F8 = 17.6:1）
+    static let ink = Color(red: 0.043, green: 0.051, blue: 0.071)
+    /// 深一档的次字 #3A4351
+    static let ink2 = Color(red: 0.227, green: 0.263, blue: 0.318)
+    /// 次字 #5F6B7A（on #F2F4F8 = 4.93:1）
+    static let secondary = Color(red: 0.373, green: 0.420, blue: 0.478)
+    /// 强调蓝 #0071EC（白字压其上 4.59:1）
+    static let accent = Color(red: 0.000, green: 0.443, blue: 0.925)
+}
+
+/// 浅色光晕底：左上角从专辑封面借来的暖光 + 右下角系统冷光 + 竖向白→雾蓝渐变。
+struct WhiteGlassBackdrop: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(red: 0.984, green: 0.988, blue: 0.997),
+                    Color(red: 0.945, green: 0.957, blue: 0.976),
+                    Color(red: 0.906, green: 0.925, blue: 0.957)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            RadialGradient(
+                colors: [Color(red: 1.0, green: 0.81, blue: 0.53).opacity(0.40), Color.clear],
+                center: .topLeading,
+                startRadius: 0,
+                endRadius: 420
+            )
+            RadialGradient(
+                colors: [Color(red: 0.53, green: 0.71, blue: 1.0).opacity(0.38), Color.clear],
+                center: .bottomTrailing,
+                startRadius: 0,
+                endRadius: 480
+            )
+        }
+        .ignoresSafeArea()
+    }
+}
 
 struct RootView: View {
 
     let coordinator: LyricsCoordinator
 
     private var snapshot: TrackSnapshot? { coordinator.monitor.snapshot }
-    private var elapsed: TimeInterval { snapshot?.elapsed ?? 0 }
-    private var currentIndex: Int? { coordinator.lyrics?.index(at: elapsed) }
+
+    private var elapsedNow: TimeInterval {
+        guard let snapshot else { return 0 }
+        return snapshot.playbackElapsed(at: Date())
+    }
+
+    private var currentLyricIndex: Int? {
+        coordinator.lyrics?.index(at: elapsedNow)
+    }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
-                    nowPlayingCard
-                    lyricsPreviewSection
-                    ThemeGalleryView(coordinator: coordinator)
-                    settingsLink
+            ZStack(alignment: .bottom) {
+                WhiteGlassBackdrop()
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        statusRow
+                        nowPlayingSection
+                        lyricsSection
+                        infoCard
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.top, 2)
+                    .padding(.bottom, 120)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .padding(.bottom, 104)
+                .scrollIndicators(.hidden)
+                .scrollDismissesKeyboard(.immediately)
+
+                floatingBar
             }
-            .background(IslandBackground())
             .navigationTitle("灵动岛歌词")
             .navigationBarTitleDisplayMode(.large)
-            .safeAreaInset(edge: .bottom) { mainButton }
+            .toolbarColorScheme(.light, for: .navigationBar)
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .preferredColorScheme(.light)
         }
     }
 
-    // MARK: - 当前播放卡
+    // MARK: - 状态行
 
-    private var nowPlayingCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if let snapshot {
-                HStack(spacing: 16) {
-                    artworkView
-                    VStack(alignment: .leading, spacing: 6) {
+    private var statusRow: some View {
+        HStack(spacing: 7) {
+            Circle()
+                .fill(coordinator.isActive ? Color(red: 0.157, green: 0.655, blue: 0.271) : AppPalette.secondary.opacity(0.5))
+                .frame(width: 7, height: 7)
+                .shadow(color: coordinator.isActive ? Color(red: 0.157, green: 0.655, blue: 0.271).opacity(0.25) : .clear, radius: 2)
+            Text(coordinator.isActive ? "实时活动运行中" : "实时活动未开启")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(AppPalette.secondary)
+        }
+        .padding(.top, 4)
+    }
+
+    // MARK: - 正在播放（L0 内容层，直接排在大标题下）
+
+    @ViewBuilder
+    private var nowPlayingSection: some View {
+        if let snapshot {
+            let elapsed = snapshot.playbackElapsed(at: Date())
+            let progress: Double = snapshot.duration > 0
+                ? min(max(elapsed / snapshot.duration, 0), 1)
+                : 0
+
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .center, spacing: 18) {
+                    artworkView(data: snapshot.artworkData)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("正在播放")
+                            .font(.system(size: 11, weight: .bold))
+                            .tracking(1.9)
+                            .foregroundColor(AppPalette.secondary)
                         Text(snapshot.title.isEmpty ? "未知曲目" : snapshot.title)
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundColor(.white)
+                            .font(.system(size: 27, weight: .bold))
+                            .tracking(-0.3)
+                            .foregroundColor(AppPalette.ink)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .padding(.top, 3)
                         Text(snapshot.artist.isEmpty ? "未知歌手" : snapshot.artist)
-                            .font(.system(size: 13))
-                            .foregroundColor(.white.opacity(0.55))
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundColor(AppPalette.secondary)
                             .lineLimit(1)
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(snapshot.isPlaying ? Color.accentColor : Color.white.opacity(0.3))
-                                .frame(width: 6, height: 6)
-                            Text("\(LyricsTimeFormat.clock(snapshot.elapsed)) / \(LyricsTimeFormat.clock(snapshot.duration))")
-                                .font(.system(size: 12, design: .monospaced))
-                                .foregroundColor(.white.opacity(0.45))
+                    }
+                    Spacer(minLength: 0)
+                }
+
+                VStack(spacing: 6) {
+                    GeometryReader { proxy in
+                        ZStack(alignment: .leading) {
+                            Capsule()
+                                .fill(AppPalette.ink.opacity(0.12))
+                            Capsule()
+                                .fill(AppPalette.accent)
+                                .frame(width: max(2, proxy.size.width * progress))
                         }
                     }
-                    Spacer()
-                }
-            } else {
-                HStack(spacing: 14) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(Color.white.opacity(0.06))
-                        Image(systemName: "music.note")
-                            .font(.system(size: 22, weight: .medium))
-                            .foregroundColor(.white.opacity(0.35))
+                    .frame(height: 3)
+
+                    HStack {
+                        Text(LyricsTimeFormat.clock(elapsed))
+                        Spacer()
+                        Text(LyricsTimeFormat.clock(snapshot.duration))
                     }
-                    .frame(width: 56, height: 56)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("未在播放")
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundColor(.white.opacity(0.8))
-                        Text("请先在 Apple Music 里播放一首歌")
-                            .font(.system(size: 13))
-                            .foregroundColor(.white.opacity(0.45))
-                    }
-                    Spacer()
+                    .font(.system(size: 12, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundColor(AppPalette.secondary)
                 }
+                .padding(.top, 16)
             }
+            .padding(.top, 24)
+        } else {
+            HStack(spacing: 16) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(Color.white.opacity(0.6))
+                    Image(systemName: "music.note")
+                        .font(.system(size: 26, weight: .semibold))
+                        .foregroundColor(AppPalette.secondary)
+                }
+                .frame(width: 84, height: 84)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("未在播放")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundColor(AppPalette.ink)
+                    Text("请先在 Apple Music 里播放一首歌")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(AppPalette.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 24)
         }
-        .padding(18)
-        .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(Color.white.opacity(0.05))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(Color.white.opacity(0.08), lineWidth: 1)
-        )
     }
 
-    private var artworkView: some View {
+    private func artworkView(data: Data?) -> some View {
         ZStack {
-            if let data = snapshot?.artworkData, let image = UIImage(data: data) {
+            if let data, let image = UIImage(data: data) {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
             } else {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color.accentColor.opacity(0.18))
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(Color.white.opacity(0.65))
                 Image(systemName: "music.note")
-                    .font(.system(size: 22, weight: .medium))
-                    .foregroundColor(.accentColor)
+                    .font(.system(size: 32, weight: .semibold))
+                    .foregroundColor(AppPalette.accent)
             }
         }
-        .frame(width: 56, height: 56)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .frame(width: 96, height: 96)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .shadow(color: Color(red: 0.12, green: 0.16, blue: 0.24).opacity(0.28), radius: 16, x: 0, y: 10)
     }
 
-    // MARK: - 歌词实时预览
+    // MARK: - 歌词（L0 内容层，无卡片无描边；当前句 29pt 是全屏最大字）
 
-    private var lyricsPreviewSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("当前歌词")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundColor(.white.opacity(0.45))
+    private var lyricsSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("歌词")
+                    .font(.system(size: 11, weight: .bold))
+                    .tracking(2)
+                    .foregroundColor(AppPalette.secondary)
+                Spacer()
+                Text("LRCLIB · 时长已校验")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(AppPalette.secondary)
+            }
+            .padding(.top, 26)
 
-            ScrollViewReader { proxy in
-                ScrollView(.vertical, showsIndicators: false) {
-                    LazyVStack(alignment: .leading, spacing: 16) {
-                        if let lines = coordinator.lyrics?.lines, !lines.isEmpty {
-                            ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
-                                lyricRow(line: line, isCurrent: index == currentIndex)
+            if let lines = coordinator.lyrics?.lines, !lines.isEmpty {
+                let visible = lines.indices.filter {
+                    !lines[$0].text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                }
+
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        LazyVStack(alignment: .leading, spacing: 10) {
+                            ForEach(visible, id: \.self) { index in
+                                lyricRow(text: lines[index].text, index: index, current: currentLyricIndex)
                                     .id(index)
                             }
-                        } else {
-                            Text(coordinator.lyrics?.plainText ?? "暂无歌词 · 正在为你匹配")
-                                .font(.system(size: 15))
-                                .foregroundColor(.white.opacity(0.45))
-                                .lineLimit(3)
+                        }
+                        .padding(.vertical, 12)
+                        .padding(.trailing, 4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(maxHeight: 250)
+                    .onChange(of: currentLyricIndex) { _, newValue in
+                        guard let newValue else { return }
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            proxy.scrollTo(newValue, anchor: .center)
                         }
                     }
-                    .padding(.vertical, 6)
-                }
-                .frame(maxHeight: 240)
-                .onChange(of: currentIndex) { _, newValue in
-                    guard let newValue else { return }
-                    withAnimation(.easeInOut(duration: 0.25)) {
-                        proxy.scrollTo(newValue, anchor: .center)
+                    .onAppear {
+                        if let current = currentLyricIndex {
+                            proxy.scrollTo(current, anchor: .center)
+                        }
                     }
                 }
+                .padding(.top, 4)
+            } else {
+                Text(coordinator.lyrics?.plainText ?? "暂无歌词 · 正在为你匹配")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(AppPalette.secondary)
+                    .lineLimit(4)
+                    .padding(.top, 14)
             }
         }
-        .padding(18)
+    }
+
+    private func lyricRow(text: String, index: Int, current: Int?) -> some View {
+        let isCurrent = (index == current)
+        let isPrevious = (current != nil && index < current!)
+        let isNext = (current != nil && index == current! + 1)
+
+        let size: CGFloat = isCurrent ? 29 : (isNext ? 19 : (isPrevious ? 17 : 16))
+        let weight: Font.Weight = isCurrent ? .bold : (isNext ? .semibold : .medium)
+        let color: Color = isCurrent ? AppPalette.ink : (isNext ? AppPalette.ink2 : AppPalette.secondary)
+
+        return Text(text)
+            .font(.system(size: size, weight: weight))
+            .tracking(isCurrent ? -0.3 : 0.1)
+            .foregroundColor(color)
+            .lineSpacing(4)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(.easeInOut(duration: 0.25), value: isCurrent)
+    }
+
+    // MARK: - 不透明白卡：外观 + 设置（不是玻璃，只是内容分组）
+
+    private var infoCard: some View {
+        VStack(spacing: 0) {
+            // 外观：单主题后的静态信息行（原风格画廊下线）
+            HStack(spacing: 13) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color.white, Color(red: 0.87, green: 0.91, blue: 0.96)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    Image(systemName: "circle.lefthalf.filled")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(AppPalette.ink)
+                }
+                .frame(width: 34, height: 34)
+                .shadow(color: Color.black.opacity(0.10), radius: 4, x: 0, y: 2)
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(IslandTheme.whiteGlass.displayName)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(AppPalette.ink)
+                    Text("唯一外观 · \(IslandTheme.whiteGlass.subtitle)")
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundColor(AppPalette.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                Spacer(minLength: 8)
+                AppearanceSwatch()
+            }
+            .frame(minHeight: 64)
+            .padding(.horizontal, 16)
+
+            Rectangle()
+                .fill(AppPalette.ink.opacity(0.08))
+                .frame(height: 0.5)
+                .padding(.leading, 62)
+
+            NavigationLink {
+                SettingsView(coordinator: coordinator)
+            } label: {
+                HStack(spacing: 13) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color(red: 0.184, green: 0.592, blue: 1.0),
+                                        AppPalette.accent
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(.white)
+                    }
+                    .frame(width: 34, height: 34)
+                    .shadow(color: AppPalette.accent.opacity(0.35), radius: 5, x: 0, y: 3)
+
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("设置")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(AppPalette.ink)
+                        Text("滚动速度 · 后台保活 · 歌词匹配")
+                            .font(.system(size: 12.5, weight: .medium))
+                            .foregroundColor(AppPalette.secondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(AppPalette.ink.opacity(0.32))
+                }
+                .frame(minHeight: 64)
+                .padding(.horizontal, 16)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
         .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(Color.white.opacity(0.05))
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(Color.white.opacity(0.92))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(Color.white.opacity(0.08), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(AppPalette.ink.opacity(0.06), lineWidth: 0.5)
         )
+        .shadow(color: Color(red: 0.12, green: 0.16, blue: 0.24).opacity(0.10), radius: 14, x: 0, y: 8)
+        .padding(.top, 26)
     }
 
-    private func lyricRow(line: LyricLine, isCurrent: Bool) -> some View {
-        HStack(spacing: 10) {
-            if isCurrent {
-                Rectangle()
-                    .fill(Color.accentColor)
-                    .frame(width: 2, height: 16)
-            }
-            Text(line.text.isEmpty ? " " : line.text)
-                .font(.system(size: isCurrent ? 16 : 15, weight: isCurrent ? .semibold : .regular))
-                .foregroundColor(isCurrent ? .white : .white.opacity(0.5))
-                .lineLimit(1)
-            Spacer()
-        }
-    }
+    // MARK: - L1 浮动玻璃栏（全屏唯一常驻玻璃）
 
-    // MARK: - 设置入口
-
-    private var settingsLink: some View {
-        NavigationLink {
-            SettingsView(coordinator: coordinator)
-        } label: {
-            HStack(spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Color.white.opacity(0.06))
-                    Image(systemName: "gearshape")
-                        .font(.system(size: 18, weight: .medium))
-                        .foregroundColor(.white.opacity(0.7))
-                }
-                .frame(width: 44, height: 44)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("设置")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.white)
-                    Text("滚动、保活、缓存与歌词匹配")
-                        .font(.system(size: 12))
-                        .foregroundColor(.white.opacity(0.45))
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(.white.opacity(0.3))
-            }
-            .padding(16)
-            .background(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(Color.white.opacity(0.05))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(Color.white.opacity(0.08), lineWidth: 1)
-            )
-        }
-    }
-
-    // MARK: - 底部主按钮
-
-    private var mainButton: some View {
+    private var floatingBar: some View {
         let disabled = snapshot == nil
         return Button {
             coordinator.isActive ? coordinator.deactivate() : coordinator.activate()
         } label: {
-            HStack(spacing: 10) {
-                Image(systemName: coordinator.isActive ? "stop.circle.fill" : "play.circle.fill")
-                    .font(.system(size: 20))
+            HStack(spacing: 9) {
+                Image(systemName: coordinator.isActive ? "stop.fill" : "play.fill")
+                    .font(.system(size: 15, weight: .bold))
                 Text(coordinator.isActive ? "关闭灵动岛歌词" : "开启灵动岛歌词")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.system(size: 16, weight: .bold))
+                    .tracking(0.2)
             }
+            .foregroundColor(disabled ? AppPalette.secondary : .white)
             .frame(maxWidth: .infinity)
-            .frame(height: 54)
-            .foregroundColor(disabled ? .white.opacity(0.35) : .white)
+            .frame(height: 52)
             .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(disabled ? Color.white.opacity(0.08) : Color.accentColor)
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(disabled ? AppPalette.ink.opacity(0.08) : AppPalette.accent)
+            )
+            .shadow(
+                color: disabled ? .clear : AppPalette.accent.opacity(0.38),
+                radius: 12,
+                x: 0,
+                y: 8
             )
         }
         .buttonStyle(.plain)
         .disabled(disabled)
-        .padding(.horizontal, 20)
-        .padding(.bottom, 12)
-    }
-}
-
-/// 全局深色底：接近黑的冷灰，避免纯白背景带来的模板感。
-private struct IslandBackground: View {
-    var body: some View {
-        LinearGradient(
-            colors: [
-                Color(red: 0.075, green: 0.075, blue: 0.09),
-                Color(red: 0.04, green: 0.04, blue: 0.05)
-            ],
-            startPoint: .top,
-            endPoint: .bottom
+        .padding(7)
+        .background(
+            ZStack {
+                Capsule().fill(.ultraThinMaterial)
+                Capsule().fill(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.72), Color.white.opacity(0.44)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+            }
         )
-        .ignoresSafeArea()
+        .overlay(
+            Capsule().stroke(
+                LinearGradient(
+                    colors: [Color.white.opacity(0.95), Color.white.opacity(0.55)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ),
+                lineWidth: 1
+            )
+        )
+        .shadow(color: Color(red: 0.10, green: 0.14, blue: 0.24).opacity(0.22), radius: 20, x: 0, y: 12)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 6)
     }
 }
