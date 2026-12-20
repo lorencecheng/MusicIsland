@@ -1,17 +1,14 @@
-# macOS
-.DS_Store
-
-# Xcode
-*.xcuserstate
-xcuserdata/
-DerivedData/
+# 构建产物
 build/
-*.xcresult
-
-# Python
-__pycache__/
-*.pyc
-
-# 临时产物
 dist/
-docs/screenshots/_shots/
+DerivedData/
+*.xcarchive
+*.ipa
+
+# Xcode 用户状态
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+
+# 系统垃圾
+.DS_Store
