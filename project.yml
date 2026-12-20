@@ -1,0 +1,70 @@
+# MusicIsland — XcodeGen 工程描述（与 MusicIsland.xcodeproj/project.pbxproj 等价）
+# 用法：安装 XcodeGen 后在工程根目录执行 `xcodegen generate`，即可重建 .xcodeproj。
+# 本文件与 pbxproj 保持同一文件清单、同一 Bundle ID、同一 App Group、同一 Widget 嵌入配置。
+
+name: MusicIsland
+options:
+  bundleIdPrefix: com.lorence
+  deploymentTarget:
+    iOS: "17.0"
+  developmentTeam: ""
+  codeSignStyle: Automatic
+  createIntermediateGroups: true
+
+settings:
+  BASE:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+
+targets:
+
+  MusicIsland:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: MusicIsland
+      - path: Shared
+    settings:
+      BASE:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lorence.musicisland
+        PRODUCT_NAME: "$(TARGET_NAME)"
+        INFOPLIST_FILE: MusicIsland/Info.plist
+        CODE_SIGN_ENTITLEMENTS: MusicIsland/MusicIsland.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+    dependencies:
+      - target: MusicIslandLiveActivity
+        embed: true
+        codeSign: true
+
+  MusicIslandLiveActivity:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: MusicIslandLiveActivity
+      - path: Shared
+    settings:
+      BASE:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lorence.musicisland.LiveActivity
+        PRODUCT_NAME: "$(TARGET_NAME)"
+        INFOPLIST_FILE: MusicIslandLiveActivity/Info.plist
+        CODE_SIGN_ENTITLEMENTS: MusicIslandLiveActivity/MusicIslandLiveActivity.entitlements
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        ENABLE_PREVIEWS: YES
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/../../Frameworks"
