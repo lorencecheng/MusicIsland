@@ -79,13 +79,19 @@ public struct LyricsActivityAttributes: ActivityAttributes {
         /// 某一时刻的播放进度（秒）
         public func elapsed(at now: Date) -> TimeInterval {
             let delta = isPlaying ? max(0, now.timeIntervalSince(anchorDate)) : 0
-            return min(max(0, anchorElapsed + delta), max(duration, 0.001))
+            let safeAnchor = anchorElapsed.isFinite ? anchorElapsed : 0
+            let safeDuration = (duration.isFinite && duration > 0) ? duration : 0
+            let raw = safeAnchor + delta
+            guard raw.isFinite else { return 0 }
+            return min(max(0, raw), max(safeDuration, 0.001))
         }
 
         /// 某一时刻的播放进度 0...1
         public func progress(at now: Date) -> Double {
-            guard duration > 0 else { return 0 }
-            return min(max(elapsed(at: now) / duration, 0), 1)
+            guard duration.isFinite, duration > 0 else { return 0 }
+            let value = elapsed(at: now) / duration
+            guard value.isFinite else { return 0 }
+            return min(max(value, 0), 1)
         }
 
         /// 某一时刻应展示的窗口行下标（0 起）。无歌词时返回 nil。
@@ -139,9 +145,9 @@ public struct WindowLine: Codable, Hashable, Identifiable, Sendable {
 public enum LyricWindowBuilder {
 
     /// 单个窗口包含的最大行数。v1.4：8 → 48。窗口按「当前行前一行 → 歌曲结束」截取，
-/// 常见歌曲整首剩余歌词（约 20–40 行）能一次装下，Widget 仅凭 ContentState 即可本地推导到歌尾，
-/// 即使 App 被系统挂起、Audio 保活被掐断，锁屏 / 灵动岛的歌词仍与歌曲同步走完整首。
-/// 整包体积由 App 侧 4KB 守卫控制（超限先丢内嵌封面、再从窗口尾部收缩）。
+    /// 常见歌曲整首剩余歌词（约 20–40 行）能一次装下，Widget 仅凭 ContentState 即可本地推导到歌尾，
+    /// 即使 App 被系统挂起、Audio 保活被掐断，锁屏 / 灵动岛的歌词仍与歌曲同步走完整首。
+    /// 整包体积由 App 侧 4KB 守卫控制（超限先丢内嵌封面、再从窗口尾部收缩）。
     public static let windowSize = 48
     /// 窗口将尽阈值：当前行推进到窗口末段（且至少越过该下标）才触发一次重建。
     /// 窗口通常已覆盖到歌尾，整首歌几乎不再需要中途推送；只有超长歌词（>48 行）才会续窗。
