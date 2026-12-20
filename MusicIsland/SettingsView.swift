@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
 
@@ -15,7 +16,12 @@ struct SettingsView: View {
 
     @State private var isPastePresented = false
     @State private var isCarModePresented = false
+    @State private var isSearchPresented = false
+    @State private var isFileImporterPresented = false
     @State private var pasteText = ""
+    @State private var searchTitle = ""
+    @State private var searchArtist = ""
+    @State private var importError: String?
 
     private var hasSnapshot: Bool {
         coordinator.monitor.snapshot?.isEmpty == false
@@ -50,16 +56,28 @@ struct SettingsView: View {
             } header: {
                 Text("播放进度诊断")
             } footer: {
-                Text("真机核对用：注明当前采用的进度来源与各路原始读数。锁屏/灵动岛时间应与 Apple Music 播放器一致（误差 ≤1 秒）。")
+                Text("实时判断：① 第一行来源为 MediaRemote，或 player 后面没有[冻结]；② 第二行 playing=1。满足这两条，卡片就会按实时时间推进；若出现[冻结]/无返回且 playing=0，卡片会停在锚点。")
                     .font(.system(size: 12))
                     .foregroundColor(AppPalette.secondary)
             }
 
             Section {
                 Button {
-                    coordinator.refreshMatch()
+                    let snap = coordinator.monitor.snapshot
+                    searchTitle = snap?.title ?? ""
+                    searchArtist = snap?.artist ?? ""
+                    coordinator.searchResults = []
+                    coordinator.searchStatus = ""
+                    isSearchPresented = true
                 } label: {
-                    SettingsRowLabel(title: "重新匹配歌词", symbol: "arrow.triangle.2.circlepath")
+                    SettingsRowLabel(title: "搜索歌词（多源）", symbol: "magnifyingglass")
+                }
+                .disabled(!hasSnapshot)
+
+                Button {
+                    isFileImporterPresented = true
+                } label: {
+                    SettingsRowLabel(title: "从文件导入 .lrc", symbol: "doc.badge.plus")
                 }
                 .disabled(!hasSnapshot)
 
@@ -72,7 +90,7 @@ struct SettingsView: View {
                 .disabled(!hasSnapshot)
 
                 HStack {
-                    Text("LRCLIB 状态")
+                    Text("歌词源状态")
                         .foregroundColor(AppPalette.ink)
                     Spacer()
                     Text(coordinator.providerStatus)
@@ -114,9 +132,165 @@ struct SettingsView: View {
         .sheet(isPresented: $isPastePresented) {
             pasteSheet
         }
+        .sheet(isPresented: $isSearchPresented) {
+            searchSheet
+        }
+        .fileImporter(
+            isPresented: $isFileImporterPresented,
+            allowedContentTypes: [UTType(filenameExtension: "lrc") ?? .plainText, .plainText, .text],
+            allowsMultipleSelection: false
+        ) { result in
+            handleImport(result)
+        }
+        .alert(
+            "导入失败",
+            isPresented: Binding(
+                get: { importError != nil },
+                set: { if !$0 { importError = nil } }
+            )
+        ) {
+            Button("好", role: .cancel) { importError = nil }
+        } message: {
+            Text(importError ?? "")
+        }
         .fullScreenCover(isPresented: $isCarModePresented) {
             CarModeView(coordinator: coordinator)
         }
+    }
+
+    // MARK: - 文件导入 .lrc
+
+    private func handleImport(_ result: Result<[URL], Error>) {
+        switch result {
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url) else {
+                importError = "读取文件失败，请确认文件仍在本机。"
+                return
+            }
+            let text = String(data: data, encoding: .utf8)
+                ?? String(data: data, encoding: .utf16)
+                ?? String(data: data, encoding: .unicode)
+            guard let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                importError = "文件内容为空或编码不支持（请用 UTF-8 的 .lrc）。"
+                return
+            }
+            coordinator.pasteLyrics(text)
+        case .failure(let error):
+            importError = error.localizedDescription
+        }
+    }
+
+    // MARK: - 搜索歌词 Sheet（多源候选）
+
+    private var searchSheet: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                VStack(spacing: 10) {
+                    TextField("歌名", text: $searchTitle)
+                        .textFieldStyle(.roundedBorder)
+                        .autocorrectionDisabled()
+                    TextField("歌手（可留空）", text: $searchArtist)
+                        .textFieldStyle(.roundedBorder)
+                        .autocorrectionDisabled()
+                    Button {
+                        coordinator.searchLyrics(title: searchTitle, artist: searchArtist)
+                    } label: {
+                        HStack(spacing: 8) {
+                            if coordinator.isSearching {
+                                ProgressView()
+                                    .tint(.white)
+                            }
+                            Text(coordinator.isSearching ? "搜索中…" : "搜索四个歌词源")
+                                .font(.system(size: 15, weight: .semibold))
+                        }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(AppPalette.accent)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(coordinator.isSearching || searchTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                    if !coordinator.searchStatus.isEmpty {
+                        Text(coordinator.searchStatus)
+                            .font(.system(size: 12))
+                            .foregroundColor(AppPalette.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .padding(16)
+
+                List(coordinator.searchResults) { result in
+                    Button {
+                        coordinator.applySearchResult(result)
+                        isSearchPresented = false
+                    } label: {
+                        searchResultRow(result)
+                    }
+                    .buttonStyle(.plain)
+                    .listRowBackground(Color.white.opacity(0.75))
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .overlay {
+                    if coordinator.searchResults.isEmpty && !coordinator.isSearching {
+                        Text("输入歌名 / 歌手后点「搜索」。\n结果会显示来源、时长与首句预览，点选即绑定。")
+                            .font(.system(size: 13))
+                            .foregroundColor(AppPalette.secondary)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 28)
+                    }
+                }
+            }
+            .background(WhiteGlassBackdrop())
+            .navigationTitle("搜索歌词")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("关闭") { isSearchPresented = false }
+                }
+            }
+        }
+        .preferredColorScheme(.light)
+    }
+
+    private func searchResultRow(_ result: LyricsSearchResult) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Text(result.title)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(AppPalette.ink)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Text(result.source)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(AppPalette.accent)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(AppPalette.accent.opacity(0.12)))
+            }
+            Text(result.artist)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(AppPalette.secondary)
+                .lineLimit(1)
+            HStack(spacing: 6) {
+                Text(result.duration > 0 ? LyricsTimeFormat.clock(result.duration) : "时长未知")
+                    .monospacedDigit()
+                Text("·")
+                Text(result.preview.isEmpty ? "无首句预览" : result.preview)
+                    .lineLimit(1)
+            }
+            .font(.system(size: 12))
+            .foregroundColor(AppPalette.secondary)
+        }
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
     }
 
     // MARK: - 粘贴 Sheet
