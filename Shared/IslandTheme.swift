@@ -60,7 +60,6 @@ public struct IslandPalette {
     public let faint: Color
     /// 描边色（上/下），用于模拟玻璃高光与暗边
     public let strokeTop: Color
-    /// 描边色（上/下）
     public let strokeBottom: Color
     /// 圆角
     public let cornerRadius: CGFloat
