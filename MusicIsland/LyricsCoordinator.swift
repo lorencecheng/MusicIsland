@@ -35,6 +35,17 @@ final class LyricsCoordinator {
     /// 已为哪首歌补推过「刚拿到的封面」；防止封面因极端预算仍装不下时每个 tick 都触发推送。
     private var artworkRetryKey: String?
     private var currentActivityTrackKey: String?
+    /// 最近一次已推送到 Live Activity 的歌词行下标（按显示口径跳过空行）；变化即推送。
+    private var lastPushedLineIndex: Int?
+    /// 最近一次推送时刻；后台保活时按心跳补推，确保锁屏不依赖本地 TimelineView。
+    private var lastHeartbeatAt: Date = .distantPast
+    /// 负一屏 / 桌面小组件最近一次写入快照的节流状态。
+    private var lastWidgetLineText: String?
+    private var lastWidgetTrackKey: String = ""
+    private var lastWidgetArtworkCount: Int = -1
+    private var lastWidgetArtworkFileName: String?
+    private var lastWidgetIsPlaying: Bool?
+    private var lastWidgetPublishAt: Date = .distantPast
     private var isPushing = false
     /// 锁屏刷新键（LiveActivityIntent）发出的进程内通知 token；nonisolated(unsafe) 供 deinit 注销。
     private nonisolated(unsafe) var refreshObserver: NSObjectProtocol?
@@ -308,6 +319,7 @@ final class LyricsCoordinator {
         case .active:
             monitor.refreshNow()
             consumeRefreshRequest()
+            forcePushNow()
         case .background, .inactive:
             break
         @unknown default:
@@ -316,6 +328,14 @@ final class LyricsCoordinator {
     }
 
     // MARK: - 设置页动作
+
+    /// 回到前台 / 亮屏解锁时立刻追帧：重读最新快照并强制 activity.update 一次。
+    func forcePushNow() {
+        guard isActive, let snapshot = monitor.snapshot, !snapshot.isEmpty, let current = lyrics else { return }
+        lastPushedLineIndex = nil
+        lastHeartbeatAt = .distantPast
+        Task { await push(snapshot: snapshot, lyrics: current, now: Date()) }
+    }
 
     /// 自动重新匹配：剔除本地自动缓存后强制走网络（手动绑定的歌词优先，不受影响）。
     func refreshMatch() {
@@ -360,7 +380,7 @@ final class LyricsCoordinator {
         if let t = result.lyrics.translations, !t.isEmpty {
             translations.merge(t) { _, new in new }
         }
-        lastLyricsFingerprint = fingerprint(result.lyrics)
+        lastLyricsFingerprint = fingerprint(processedLyrics(result.lyrics) ?? result.lyrics)
         providerStatus = "已手动绑定 · \(result.source) · \(result.lyrics.lines.count) 行"
         refreshCachedCount()
         guard isActive else { return }
@@ -374,7 +394,7 @@ final class LyricsCoordinator {
         manual.source = .manual
         provider.bind(lyrics: manual, query: makeQuery(snapshot))
         lyrics = manual
-        lastLyricsFingerprint = fingerprint(manual)
+        lastLyricsFingerprint = fingerprint(processedLyrics(manual) ?? manual)
         providerStatus = "已使用手动粘贴歌词"
         guard isActive else { return }
         Task { await push(snapshot: snapshot, lyrics: manual, now: Date()) }
@@ -393,6 +413,64 @@ final class LyricsCoordinator {
         groupDefaults?.set(theme.rawValue, forKey: MusicIslandConfig.themeDefaultsKey)
         guard isActive, let snapshot = monitor.snapshot, let lyrics else { return }
         Task { await push(snapshot: snapshot, lyrics: lyrics, now: Date()) }
+    }
+
+    /// 小组件 / 灵动岛 deep link 回到 App：立即重读进度并追帧一次。
+    func handleDeepLink() {
+        monitor.refreshNow()
+        forcePushNow()
+    }
+
+    /// 把当前歌曲、封面文件名与后续歌词行的绝对切换时刻写入 App Group，
+    /// 供负一屏 / 桌面小组件读取；按行变化 / 封面 / 播放状态 / 15s 节流写，避免频繁 reloadTimelines。
+    private func publishWidgetIfNeeded(snapshot: TrackSnapshot, lyrics: SyncedLyrics, now: Date) {
+        let elapsed = snapshot.playbackElapsed(at: now)
+        let currentText = currentLineText(lyrics: lyrics, elapsed: elapsed)
+        let artworkCount = snapshot.artworkData?.count ?? 0
+        let lineChanged = currentText != lastWidgetLineText
+        let trackChanged = snapshot.cacheKey != lastWidgetTrackKey
+        let artChanged = artworkCount != lastWidgetArtworkCount
+        let playChanged = snapshot.isPlaying != lastWidgetIsPlaying
+        guard lineChanged || trackChanged || artChanged || playChanged
+                || now.timeIntervalSince(lastWidgetPublishAt) >= 15 else { return }
+
+        // 仅换歌或封面字节变化时才落盘封面（避免每句歌词都重写 300px JPEG）；无封面时置 nil。
+        let artworkFileName: String?
+        if trackChanged || artChanged || now.timeIntervalSince(lastWidgetPublishAt) >= 15 {
+            lastWidgetArtworkFileName = ArtworkStore.save(jpegData: snapshot.artworkData, trackKey: snapshot.cacheKey)
+        }
+        artworkFileName = lastWidgetArtworkFileName
+        var lines: [WidgetLyricLine] = []
+        if lyrics.isSynced, let idx = displayLineIndex(lyrics: lyrics, elapsed: elapsed) {
+            var cursor = idx
+            while cursor < lyrics.lines.count && lines.count < 48 {
+                let line = lyrics.lines[cursor]
+                let text = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !text.isEmpty {
+                    let start = now.addingTimeInterval(line.time - lyrics.offset - elapsed)
+                    lines.append(WidgetLyricLine(id: cursor, text: line.text, startDate: start))
+                }
+                cursor += 1
+            }
+        }
+        let widgetSnapshot = TodayWidgetSnapshot(
+            title: snapshot.title,
+            artist: snapshot.artist,
+            artworkFileName: artworkFileName,
+            duration: snapshot.duration.isFinite ? max(0, snapshot.duration) : 0,
+            anchorElapsed: elapsed.isFinite ? max(0, elapsed) : 0,
+            anchorDate: now,
+            isPlaying: snapshot.isPlaying,
+            hasLyrics: lyrics.isSynced && !lyrics.lines.isEmpty,
+            lines: lines,
+            updatedAt: now
+        )
+        TodayWidgetStore.save(widgetSnapshot)
+        lastWidgetLineText = currentText
+        lastWidgetTrackKey = snapshot.cacheKey
+        lastWidgetArtworkCount = artworkCount
+        lastWidgetIsPlaying = snapshot.isPlaying
+        lastWidgetPublishAt = now
     }
 
     // MARK: - 轮询与决策
@@ -414,11 +492,20 @@ final class LyricsCoordinator {
         // 供首页歌词预览与画廊使用；Live Activity 的推送仍由 isActive 约束。
         if key != lastTrackKey {
             lastTrackKey = key
+            lastPushedLineIndex = nil
+            lastHeartbeatAt = .distantPast
             lyricOffset = storedOffset(for: snapshot)
             Task { await loadLyrics(for: snapshot) }
         }
 
-        guard isActive, let current = lyrics else { return }
+        // 负一屏 / 桌面小组件：即使未开启实时活动，也把当前歌曲与歌词快照写入 App Group。
+        if let current = lyrics {
+            publishWidgetIfNeeded(snapshot: snapshot, lyrics: current, now: Date())
+        }
+        guard isActive else { return }
+        // 静音音频保活被系统中断后自愈：每次 tick 检查，停了就重新激活并播放。
+        keepAlive.ensureRunning()
+        guard let current = lyrics else { return }
         guard shouldPush(snapshot: snapshot, lyrics: current, now: Date()) else { return }
         Task { await push(snapshot: snapshot, lyrics: current, now: Date()) }
     }
@@ -436,6 +523,16 @@ final class LyricsCoordinator {
         }
         let drift = abs(snapshot.elapsed - state.elapsed(at: now))
         if drift > 2.0 {
+            return true
+        }
+        // v1.7 P0：真机确认 Live Activity 在锁屏/黑屏下不会执行 TimelineView，
+        // 歌词必须由 App 主动推送。当前行变化立即推；播放中每 2.5s 心跳补推一次（对齐锚点 + 自愈）。
+        let elapsedNow = snapshot.playbackElapsed(at: now)
+        if displayLineIndex(lyrics: lyrics, elapsed: elapsedNow) != lastPushedLineIndex {
+            return true
+        }
+        let heartbeat: TimeInterval = snapshot.isPlaying ? 2.5 : 20.0
+        if now.timeIntervalSince(lastHeartbeatAt) >= heartbeat {
             return true
         }
         // 窗口将尽：v1.4 窗口已扩到 48 行（通常覆盖到歌尾），只有当前行真的推进到窗口末段
@@ -457,10 +554,14 @@ final class LyricsCoordinator {
         if state.translation != wantedTranslation {
             return true
         }
-        // 封面后到（系统源刚拿到 / iTunes 兜底刚下载完）：已下发状态没有内嵌封面、快照现在有了 → 推送一次
-        if snapshot.artworkData != nil, state.artworkData == nil, artworkRetryKey != snapshot.cacheKey {
-            artworkRetryKey = snapshot.cacheKey
-            return true
+        // 封面后到（系统源刚拿到 / iTunes·网易云兜底刚下载完）：已下发状态没有内嵌封面 → 推送一次。
+        // 以「曲目 + 封面数据指纹」去重，换封面后仍可再次补推，不会因一次性标记被永久卡死。
+        if let artwork = snapshot.artworkData, !artwork.isEmpty, state.artworkData == nil {
+            let signature = "\(snapshot.cacheKey)|\(artwork.count)|\(artwork.prefix(12).base64EncodedString())"
+            if artworkRetryKey != signature {
+                artworkRetryKey = signature
+                return true
+            }
         }
         return false
     }
@@ -486,6 +587,27 @@ final class LyricsCoordinator {
         return ""
     }
 
+    /// 当前应显示的歌词行下标（跳过空行：回退优先、再向前）；无歌词返回 nil。
+    private func displayLineIndex(lyrics: SyncedLyrics, elapsed: TimeInterval) -> Int? {
+        let lines = lyrics.lines
+        guard !lines.isEmpty else { return nil }
+        var index = lyrics.index(at: elapsed) ?? 0
+        func blank(_ i: Int) -> Bool {
+            lines[i].text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        if !blank(index) { return index }
+        var back = index - 1
+        while back >= 0 {
+            if !blank(back) { return back }
+            back -= 1
+        }
+        while index < lines.count {
+            if !blank(index) { return index }
+            index += 1
+        }
+        return nil
+    }
+
     private func push(
         snapshot: TrackSnapshot,
         lyrics: SyncedLyrics,
@@ -496,12 +618,18 @@ final class LyricsCoordinator {
         isPushing = true
         defer { isPushing = false }
 
-        // 以「此刻」为准重新对齐锚点：
-        // 1) 传入的 snapshot 可能来自 0.5s 轮询甚至网络请求之前，直接拿它的 elapsed 配上新的 anchorDate
-        //    会让整条歌词时间轴整体滞后；这里用 snapshot.elapsed(at:) 把播放位置外推到 anchorDate。
-        // 2) 同一首歌时，用 monitor 最新一次读数覆盖旧快照（切歌途中则沿用传入的）。
+        // v1.7 P0：任何进入推送通道的歌词（自动匹配 / 候选绑定 / 手动粘贴 / 缓存）都先统一
+        // 走「偏移 + 繁简」处理层；否则推送的是原始混排词，而 UI 显示的是处理态，锁屏会残留繁体。
+        let lyrics = processedLyrics(lyrics) ?? lyrics
+
+        // v1.7 P0：任何 await 网络返回后都不能复用旧快照。push 前同步重读一次最新读数，
+        // 再以同一个 anchorDate 计算 elapsedAtAnchor，保证 (anchorDate, anchorElapsed) 同一时点。
+        monitor.refreshNow()
         let anchorDate = Date()
-        let latest = monitor.snapshot.flatMap { $0.cacheKey == snapshot.cacheKey ? $0 : nil } ?? snapshot
+        guard let latest = monitor.snapshot,
+              !latest.isEmpty,
+              latest.cacheKey == snapshot.cacheKey else { return }
+        let elapsedAtAnchor = latest.playbackElapsed(at: anchorDate)
         let state = makeState(snapshot: latest, lyrics: lyrics, now: anchorDate)
 
         if currentActivityTrackKey != latest.cacheKey {
@@ -514,6 +642,9 @@ final class LyricsCoordinator {
 
         lastState = state
         lastIsPlaying = latest.isPlaying
+        lastPushedLineIndex = displayLineIndex(lyrics: lyrics, elapsed: elapsedAtAnchor)
+        lastLyricsFingerprint = fingerprint(lyrics)
+        lastHeartbeatAt = anchorDate
     }
 
     // MARK: - 歌词加载
@@ -528,7 +659,7 @@ final class LyricsCoordinator {
                 // 网易云 tlyric 译文直接并入，无需等待 Apple Translation
                 translations.merge(t) { _, new in new }
             }
-            lastLyricsFingerprint = fingerprint(matched)
+            lastLyricsFingerprint = fingerprint(processedLyrics(matched) ?? matched)
             if matched.isSynced && !matched.lines.isEmpty {
                 providerStatus = "已匹配逐行歌词 · \(matched.lines.count) 行 · \(Self.sourceName(matched.source))"
             } else {
@@ -591,7 +722,8 @@ final class LyricsCoordinator {
             (try? JSONEncoder().encode(value))?.count ?? 0
         }
         let budget = 3800
-        while state.window.count > 6 && encodedSize(state) > budget - 700 {
+        // 先给封面预留约 700B：长歌词窗口不能把封面挤掉（锁屏卡片只显示 3 行，窗口够用即可）。
+        while state.window.count > 4 && encodedSize(state) > budget - 700 {
             state.window.removeLast()
         }
         for candidate in ArtworkStore.inlineThumbnailCandidates(from: snapshot.artworkData) {
@@ -599,7 +731,7 @@ final class LyricsCoordinator {
             if encodedSize(state) <= budget { break }
             state.artworkData = nil
         }
-        while state.window.count > 4 && encodedSize(state) > budget {
+        while state.window.count > 3 && encodedSize(state) > budget {
             state.window.removeLast()
         }
         if encodedSize(state) > budget {
