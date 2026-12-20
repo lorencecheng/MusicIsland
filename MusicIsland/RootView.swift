@@ -110,8 +110,8 @@ struct RootView: View {
 
                 floatingBar
 
-                // Apple Translation 桥（iOS 17.4+）：为零尺寸视图，仅负责把当前句前后几句译成副行
-                if #available(iOS 17.4, *), coordinator.translationEnabled {
+                // Apple Translation 桥（iOS 18.0+）：为零尺寸视图，仅负责把当前句前后几句译成副行
+                if #available(iOS 18.0, *), coordinator.translationEnabled {
                     LyricsTranslationBridge(
                         lines: nonEmptyLineTexts,
                         currentIndex: translationPosition
@@ -491,12 +491,12 @@ struct RootView: View {
     }
 }
 
-// MARK: - Apple Translation 桥（iOS 17.4+）
+// MARK: - Apple Translation 桥（iOS 18.0+）
 
 /// 零尺寸视图：监听当前句附近 5 行歌词，缺译文时启动 Translation 会话逐句翻译。
 /// 语言按原文字符判断：含中日韩字符的原文译为英文，其余译为简体中文。
 /// 语言包未下载 / 语言不受支持时静默失败，原文照常显示，不影响任何主流程。
-@available(iOS 17.4, *)
+@available(iOS 18.0, *)
 private struct LyricsTranslationBridge: View {
 
     let lines: [String]
