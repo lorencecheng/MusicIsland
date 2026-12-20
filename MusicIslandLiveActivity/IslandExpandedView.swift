@@ -2,184 +2,152 @@
 //  IslandExpandedView.swift
 //  MusicIsland · Live Activity Widget Extension
 //
-//  灵动岛长条展开态（SPEC 5.1）：
-//  - 左：44×44 封面（无封面退化为 accent 色块 + 音符）
-//  - 中：歌名（13pt 粗）/ 当前句（16pt 单行滚动）/ 下一句（12pt 次色截断）
-//  - 右：当前时间；底部 2pt 进度条（accent 12pt 发光）+ 剩余时间
-//  - 背景由 ThemeSurface 按两套风格（胶片沙龙 / 液态玻璃）绘制，整体留白 14pt，keyline 宽度 0。
-//
-//  区域拆分：DynamicIslandExpandedRegion 的 leading / center / trailing / bottom
-//  分别由 IslandExpandedArtwork / IslandExpandedText / IslandExpandedClock /
-//  IslandExpandedProgress 提供；IslandExpandedView 为完整组合，供复用与预览。
+//  灵动岛长按展开态（v1.4，吸收「灵动歌词」的三行结构）：
+//  灵动岛本体恒为系统黑底，因此这里统一「墨底白字」：
+//  - 顶行（leading/trailing）：22pt 封面 + 歌名·歌手 / 已播 · 总时长
+//  - 中间（bottom）：上一句（白 58%）/ 当前句 18pt 加粗白 / 下一句（白 58%）
+//  - 底部：三键播放控制 —— 上一首 / 暂停·播放 / 下一首（Button(intent:) + LiveActivityIntent）
+//  所有文字由 ContentState 的 anchorDate / anchorElapsed 本地推导，TimelineView 每秒重算。
 //
 
+import AppIntents
 import SwiftUI
 
-// MARK: - 展开态：封面
+// MARK: - 展开态：顶行左侧（封面 + 歌名）
 
-struct IslandExpandedArtwork: View {
+struct IslandExpandedHeader: View {
 
     let state: LyricsActivityAttributes.ContentState
 
     var body: some View {
-        ArtworkThumb(state: state, size: 44, cornerRadius: 10)
+        HStack(spacing: 6) {
+            ArtworkThumb(state: state, size: 22, cornerRadius: 6)
+            Text(state.title.isEmpty ? "未知曲目" : state.title)
+                .font(Typography.onBlack(size: 11, weight: .semibold))
+                .foregroundColor(IslandColors.onBlackMeta)
+                .lineLimit(1)
+        }
     }
 }
 
-// MARK: - 展开态：歌名 / 当前句 / 下一句
-
-struct IslandExpandedText: View {
-
-    let state: LyricsActivityAttributes.ContentState
-
-    private var palette: IslandPalette {
-        IslandStyles.palette(state.theme)
-    }
-
-    var body: some View {
-        // 1s 节拍驱动行切换与进度；滚动本身由 MarqueeText 的 0.1s 节拍负责。
-        TimelineView(.periodic(from: state.anchorDate, by: 1.0)) { timeline in
-            let now = timeline.date
-            let currentText = LyricTimeline.currentText(state: state, at: now)
-            let nextText = LyricTimeline.nextText(state: state, at: now)
-            let playhead = playhead(at: now)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(state.title)
-                    .font(Typography.font(palette: palette, size: 13))
-                    .foregroundColor(palette.primary)
-                    .lineLimit(1)
-
-                MarqueeText(
-                    text: currentText,
-                    uiFont: Typography.uiFont(
-                        palette: palette,
-                        size: 16,
-                        weight: .regular
-                    ),
-                    color: palette.primary,
-                    playhead: playhead,
-                    speed: state.theme.marqueeSpeed,
-                    gap: 24,
-                    mode: .pixel(tick: 0.1)
-                )
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                if let nextText, !nextText.isEmpty {
-                    Text(nextText)
-                        .font(Typography.font(
-                            palette: palette,
-                            size: 12,
-                            weight: .regular
-                        ))
-                        .foregroundColor(palette.secondary)
-                        .lineLimit(1)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private func playhead(at now: Date) -> Date {
-        guard let index = LyricTimeline.currentIndex(state: state, at: now) else {
-            return state.anchorDate
-        }
-        return LyricTimeline.lineStartDate(state: state, index: index)
-    }
-}
-
-// MARK: - 展开态：右上角当前时间
+// MARK: - 展开态：顶行右侧（已播 / 总时长）
 
 struct IslandExpandedClock: View {
 
     let state: LyricsActivityAttributes.ContentState
 
-    private var palette: IslandPalette {
-        IslandStyles.palette(state.theme)
-    }
-
     var body: some View {
         TimelineView(.periodic(from: state.anchorDate, by: 1.0)) { timeline in
-            Text(LyricsTimeFormat.clock(state.elapsed(at: timeline.date)))
-                .font(Typography.font(
-                    palette: palette,
-                    size: 12,
-                    weight: .regular
-                ))
-                .foregroundColor(palette.secondary)
+            Text("\(LyricsTimeFormat.clock(state.elapsed(at: timeline.date))) / \(LyricsTimeFormat.clock(state.duration))")
+                .font(Typography.onBlack(size: 11, weight: .semibold))
+                .foregroundColor(IslandColors.onBlackMeta)
+                .monospacedDigit()
+                .fixedSize()
         }
     }
 }
 
-// MARK: - 展开态：底部进度条 + 剩余时间
+// MARK: - 展开态：三行歌词（上句淡 / 当前亮 / 下句淡）
 
-struct IslandExpandedProgress: View {
+struct IslandExpandedLyrics: View {
 
     let state: LyricsActivityAttributes.ContentState
-
-    private var palette: IslandPalette {
-        IslandStyles.palette(state.theme)
-    }
 
     var body: some View {
         TimelineView(.periodic(from: state.anchorDate, by: 1.0)) { timeline in
             let now = timeline.date
-            let progress = state.progress(at: now)
-            let remaining = max(0, state.duration - state.elapsed(at: now))
+            let previousText = LyricTimeline.previousText(state: state, at: now)
+            let currentText = LyricTimeline.currentText(state: state, at: now)
+            let nextText = LyricTimeline.nextText(state: state, at: now)
 
-            HStack(spacing: 10) {
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule()
-                            .fill(palette.faint)
-                        Capsule()
-                            .fill(palette.accent)
-                            .frame(width: proxy.size.width * progress)
-                            .shadow(
-                                color: palette.accent.opacity(0.5),
-                                radius: 6,
-                                x: 0,
-                                y: 0
-                            )
-                    }
-                }
-                .frame(height: 2)
+            VStack(spacing: 3) {
+                Text(previousText?.isEmpty == false ? previousText! : " ")
+                    .font(Typography.onBlack(size: 12.5, weight: .medium))
+                    .foregroundColor(IslandColors.onBlackSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .center)
 
-                Text(LyricsTimeFormat.clock(remaining))
-                    .font(Typography.font(
-                        palette: palette,
-                        size: 11,
-                        weight: .regular
-                    ))
-                    .foregroundColor(palette.secondary)
+                Text(currentText.isEmpty ? "♪" : currentText)
+                    .font(Typography.onBlack(size: 18, weight: .bold))
+                    .foregroundColor(IslandColors.onBlackPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+                    .frame(maxWidth: .infinity, alignment: .center)
+
+                Text(nextText?.isEmpty == false ? nextText! : " ")
+                    .font(Typography.onBlack(size: 12.5, weight: .medium))
+                    .foregroundColor(IslandColors.onBlackSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
+            .frame(maxWidth: .infinity, alignment: .center)
         }
     }
 }
 
-// MARK: - 展开态完整组合
+// MARK: - 展开态：底部三键（上一首 / 暂停·播放 / 下一首）
+
+struct IslandExpandedControls: View {
+
+    let state: LyricsActivityAttributes.ContentState
+
+    var body: some View {
+        HStack(spacing: 26) {
+            Button(intent: MusicIslandPreviousIntent()) {
+                Image(systemName: "backward.fill")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundColor(.white)
+                    .frame(width: 44, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("上一首")
+
+            Button(intent: MusicIslandPlayPauseIntent()) {
+                Image(systemName: state.isPlaying ? "pause.fill" : "play.fill")
+                    .font(.system(size: 23, weight: .semibold))
+                    .foregroundColor(.white)
+                    .frame(width: 48, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(state.isPlaying ? "暂停" : "播放")
+
+            Button(intent: MusicIslandNextIntent()) {
+                Image(systemName: "forward.fill")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundColor(.white)
+                    .frame(width: 44, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("下一首")
+        }
+        .frame(maxWidth: .infinity, alignment: .center)
+    }
+}
+
+// MARK: - 展开态完整组合（供预览 / 复用；实际由 DynamicIsland 的四个 Region 拼装）
 
 struct IslandExpandedView: View {
 
     let state: LyricsActivityAttributes.ContentState
 
-    private var palette: IslandPalette {
-        IslandStyles.palette(state.theme)
-    }
-
     var body: some View {
-        HStack(spacing: 10) {
-            IslandExpandedArtwork(state: state)
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top) {
-                    IslandExpandedText(state: state)
-                    Spacer(minLength: 8)
-                    IslandExpandedClock(state: state)
-                }
-                IslandExpandedProgress(state: state)
+        VStack(spacing: 8) {
+            HStack(alignment: .center) {
+                IslandExpandedHeader(state: state)
+                Spacer(minLength: 8)
+                IslandExpandedClock(state: state)
             }
+            IslandExpandedLyrics(state: state)
+            IslandExpandedControls(state: state)
         }
-        .padding(14)
-        .background(ThemeSurface(theme: state.theme, palette: palette))
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .background(Color.black)
+        .clipShape(RoundedRectangle(cornerRadius: 44, style: .continuous))
     }
 }
