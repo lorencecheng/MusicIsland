@@ -56,6 +56,10 @@ jobs:
         run: |
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
+          echo "::notice tel=toolchain::$(xcodebuild -version 2>&1 | tr '\n' ' ')"
+          echo "::notice tel=sdk::$(xcrun --sdk iphoneos --show-sdk-version 2>&1 | tr '\n' ' ')"
+          echo "::notice tel=sdklist::$(xcodebuild -showsdks 2>&1 | tr '\n' ' ' | cut -c1-700)"
+          echo "::notice tel=dest::$(xcodebuild -showdestinations -project MusicIsland.xcodeproj -scheme MusicIsland 2>&1 | tr '\n' ' ' | cut -c1-900)"
 
       - name: 可选 Bundle ID 覆盖
         if: github.event_name == 'workflow_dispatch' && inputs.bundle_id != ''
@@ -149,6 +153,12 @@ jobs:
               return v.replace("%", "%25").replace("\r", "").replace("\n", " ")
           for h in hits[:8]:
               print("::error tel=diag::" + esc(h))
+          for name, text in chunks:
+              ls = text.splitlines()
+              for i, line in enumerate(ls):
+                  if pat.search(line):
+                      print("::error tel=ctx::" + esc("%s ctx: %s" % (name, " | ".join(x.strip() for x in ls[max(0, i-2):i+14]))))
+                      break
           if not hits:
               print("::error tel=diag::没有匹配到错误行；已捕获日志：%s" % ([n for n, _ in chunks] or "无"))
           summary = ["### 失败诊断", "", "匹配到 %d 条疑似错误行" % len(hits), "", "```"]
