@@ -128,13 +128,9 @@ jobs:
           (cd dist && zip -qry MusicIsland-unsigned.ipa Payload)
           unzip -l dist/MusicIsland-unsigned.ipa | head -60
 
-      - name: 失败诊断（annotation + ci-logs 分支）
-        # 公开仓库匿名看不到 job 日志，所以把完整日志推到 ci-logs 分支（raw 免登录可读），
-        # 同时把匹配行打成 ::error annotation。推送用 GITHUB_TOKEN，不会触发新 workflow（只监听 main）。
+      - name: 失败诊断（annotation 形式，公开仓库免登录可读）
         if: failure()
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
           import os, re
@@ -166,30 +162,10 @@ jobs:
                       done += 1
           if not hits:
               print("::error tel=diag::没有匹配到错误行；已捕获日志：%s" % ([n for n, _ in chunks] or "无"))
-          with open(os.path.join(tmp, "diag-hits.txt"), "w", encoding="utf-8") as fh:
-              fh.write("diag hits: %d\n" % len(hits))
-              fh.write("\n".join(hits[:400]) + "\n")
           for name, text in chunks:
               print("=== %s (last 40 lines) ===" % name)
               print("\n".join(text.splitlines()[-40:]))
           PY
-          mkdir -p "$RUNNER_TEMP/ci-logs-out"
-          OUT="$RUNNER_TEMP/ci-logs-out"
-          for f in check.log archive.log package.log diag-hits.txt; do
-            [ -f "$RUNNER_TEMP/$f" ] && cp "$RUNNER_TEMP/$f" "$OUT/$f"
-          done
-          {
-            echo "run_number=${GITHUB_RUN_NUMBER}";
-            echo "sha=${GITHUB_SHA}";
-            echo "run_url=https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}";
-          } > "$OUT/meta.txt"
-          cd "$OUT"
-          git init -q
-          git checkout -q -b ci-logs
-          git add -A
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "ci log run #${GITHUB_RUN_NUMBER}"
-          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
-          echo "pushed ci-logs branch"
 
       - name: 上传 IPA 构件
         uses: actions/upload-artifact@v4
