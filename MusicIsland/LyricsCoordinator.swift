@@ -44,8 +44,87 @@ final class LyricsCoordinator {
     /// 主按钮：是否已开启灵动岛歌词。
     var isActive: Bool = false
 
-    /// 当前歌曲匹配到的歌词；未匹配时为 placeholder。
-    var lyrics: SyncedLyrics?
+    /// 自动匹配 / 手动绑定的原始歌词（未叠加用户偏移与繁简转换）。
+    private var baseLyrics: SyncedLyrics?
+
+    /// 当前歌曲展示用歌词：已叠加每首歌的偏移校准与繁→简转换（App / 锁屏 / 灵动岛 / 车载共用）。
+    var lyrics: SyncedLyrics? {
+        get { processedLyrics(baseLyrics) }
+        set { baseLyrics = newValue }
+    }
+
+    /// 每首歌的歌词偏移（秒，+ 表示歌词提前），±5s 内按 0.5s 步进，按「归一化歌名|歌手」持久化。
+    var lyricOffset: TimeInterval = 0
+
+    /// v1.6：繁 → 简转换开关，全端一致，持久化在 App Group（默认开启）。
+    var simplifiedEnabled: Bool {
+        get { groupDefaults?.object(forKey: MusicIslandConfig.simplifiedKey) as? Bool ?? true }
+        set {
+            groupDefaults?.set(newValue, forKey: MusicIslandConfig.simplifiedKey)
+            guard isActive, let snapshot = monitor.snapshot, let current = lyrics else { return }
+            Task { await push(snapshot: snapshot, lyrics: current, now: Date()) }
+        }
+    }
+
+    /// 将原始歌词按当前「偏移 + 繁简」处理成展示态。
+    private func processedLyrics(_ raw: SyncedLyrics?) -> SyncedLyrics? {
+        guard var out = raw else { return nil }
+        let simplify = simplifiedEnabled
+        let userOffset = lyricOffset
+        if userOffset == 0 && !simplify { return out }
+        out.offset = raw.offset + userOffset
+        if simplify {
+            out.lines = out.lines.map { LyricLine(time: $0.time, text: ChineseScriptConverter.simplified($0.text)) }
+            if let plain = out.plainText { out.plainText = ChineseScriptConverter.simplified(plain) }
+            if let t = out.translations {
+                var converted: [String: String] = [:]
+                for (k, v) in t {
+                    converted[ChineseScriptConverter.simplified(k)] = ChineseScriptConverter.simplified(v)
+                }
+                out.translations = converted
+            }
+        }
+        return out
+    }
+
+    /// 微调当前歌曲的歌词偏移（±0.5s/次，±5s 封顶）；持久化并立刻重推 Live Activity。
+    func adjustLyricOffset(by delta: TimeInterval) {
+        let next = min(5, max(-5, ((lyricOffset + delta) * 10).rounded() / 10))
+        guard next != lyricOffset else { return }
+        lyricOffset = next
+        persistOffset()
+        repushAfterDisplayChange()
+    }
+
+    func resetLyricOffset() {
+        guard lyricOffset != 0 else { return }
+        lyricOffset = 0
+        persistOffset()
+        repushAfterDisplayChange()
+    }
+
+    private func persistOffset() {
+        guard let snapshot = monitor.snapshot, !snapshot.isEmpty else { return }
+        let key = MusicIslandConfig.lyricOffsetPrefix
+            + Self.offsetIdentity(title: snapshot.title, artist: snapshot.artist)
+        groupDefaults?.set(lyricOffset, forKey: key)
+    }
+
+    private static func offsetIdentity(title: String, artist: String) -> String {
+        "\(TrackSnapshot.normalize(title))|\(TrackSnapshot.normalize(artist))"
+    }
+
+    private func storedOffset(for snapshot: TrackSnapshot) -> TimeInterval {
+        let key = MusicIslandConfig.lyricOffsetPrefix
+            + Self.offsetIdentity(title: snapshot.title, artist: snapshot.artist)
+        let value = groupDefaults?.double(forKey: key) ?? 0
+        return min(5, max(-5, value))
+    }
+
+    private func repushAfterDisplayChange() {
+        guard isActive, let snapshot = monitor.snapshot, let current = lyrics else { return }
+        Task { await push(snapshot: snapshot, lyrics: current, now: Date()) }
+    }
 
     /// LRCLIB 最近一次请求状态文案，供设置页展示。
     var providerStatus: String = "空闲"
@@ -99,8 +178,21 @@ final class LyricsCoordinator {
         }
     }
 
-    /// 逐句译文缓存（key = 原文行）。由 RootView 的 Apple Translation 翻译任务写入。
-    var translations: [String: String] = [:]
+    /// 逐句译文原始缓存（key = 原文行）；对外 reading 时随繁简开关一起转换。
+    private var baseTranslations: [String: String] = [:]
+
+    /// 逐句译文缓存（展示态，key 与当前 lyrics.lines 文本一致）。
+    var translations: [String: String] {
+        get {
+            guard simplifiedEnabled else { return baseTranslations }
+            var converted: [String: String] = [:]
+            for (k, v) in baseTranslations {
+                converted[ChineseScriptConverter.simplified(k)] = ChineseScriptConverter.simplified(v)
+            }
+            return converted
+        }
+        set { baseTranslations = newValue }
+    }
 
     /// 写入某一句的译文；若它正是当前句且活动进行中，立刻把译文随 ContentState 推到锁屏。
     func setTranslation(_ translated: String, for original: String) {
@@ -322,6 +414,7 @@ final class LyricsCoordinator {
         // 供首页歌词预览与画廊使用；Live Activity 的推送仍由 isActive 约束。
         if key != lastTrackKey {
             lastTrackKey = key
+            lyricOffset = storedOffset(for: snapshot)
             Task { await loadLyrics(for: snapshot) }
         }
 
@@ -535,6 +628,6 @@ final class LyricsCoordinator {
         let first = lyrics.lines.first?.text ?? ""
         let plain = lyrics.plainText ?? ""
         let translations = lyrics.translations?.count ?? 0
-        return "\(lyrics.source.rawValue)|\(lyrics.lines.count)|\(first)|\(lyrics.offset)|\(plain)|\(translations)"
+        return "\(lyrics.source.rawValue)|\(lyrics.lines.count)|\(first)|\(lyrics.offset)|\(plain)|\(translations)|\(lyricOffset)|\(simplifiedEnabled)"
     }
 }
