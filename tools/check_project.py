@@ -6,7 +6,7 @@ MusicIsland 工程静态自检脚本。
 校验项：
   (a) project.pbxproj 括号 / 花括号配平（忽略字符串字面量内部）
   (b) 每个 PBXFileReference 的路径在磁盘上存在（BUILT_PRODUCTS_DIR 产物除外）
-  (c) 两个 target 的 Sources 文件数：App = 15（12 App + 3 Shared），Widget = 11（8 Widget + 3 Shared）
+  (c) 两个 target 的 Sources 文件数：App = 16（12 App + 4 Shared），Widget = 12（8 Widget + 4 Shared）
   (d) 两份 entitlements 里的 App Group 与 Shared/IslandTheme.swift 的默认 group 一致
   (e) 依赖方向：App 依赖 Widget，Widget 不依赖 App
   (f) CI 工作流 build.yml 存在且包含关键出包步骤；有 PyYAML 时校验 YAML 语法
@@ -38,7 +38,7 @@ WIDGET_SWIFT = [
     "MarqueeText.swift", "ThemeStyles.swift", "IslandExpandedView.swift",
     "IslandCompactViews.swift", "LockScreenLyricsView.swift",
 ]
-SHARED_SWIFT = ["LyricModels.swift", "LyricsActivityAttributes.swift", "IslandTheme.swift"]
+SHARED_SWIFT = ["LyricModels.swift", "LyricsActivityAttributes.swift", "IslandTheme.swift", "LiveActivityIntents.swift"]
 
 EXPECTED_SOURCES = {"MusicIsland": len(APP_SWIFT) + len(SHARED_SWIFT),
                     "MusicIslandLiveActivity": len(WIDGET_SWIFT) + len(SHARED_SWIFT)}
@@ -444,8 +444,8 @@ def main():
     # (h) 两套风格截图与渲染脚本（v1.3：felt / mono 已下线）
     screenshots_dir = os.path.join(ROOT, "docs", "screenshots")
     preview_script = os.path.join(ROOT, "tools", "render_style_previews.py")
-    expected_shots = ["styles-compare.png", "style-01-cine.png", "style-02-glass.png"]
-    retired_shots = ["style-03-felt.png", "style-04-mono.png"]
+    expected_shots = ["style-01-white-glass.png"]
+    retired_shots = ["styles-compare.png", "style-01-cine.png", "style-02-glass.png", "style-03-felt.png", "style-04-mono.png"]
     skip_shots = "--skip-shots" in sys.argv
     if skip_shots:
         # GitHub 文本推送通道无法携带二进制 PNG：CI 里只校验代码/骨架/文本源，截图随发布 zip 交付。
@@ -462,16 +462,16 @@ def main():
             fail("(h) 已下线风格的旧截图仍在：%s" % ", ".join(leftover))
         extra_shots = [f for f in existing if re.fullmatch(r"style-0\d.*\.png", f) and f not in expected_shots]
         if extra_shots:
-            fail("(h) 出现计划外的单风格截图：%s" % ", ".join(sorted(extra_shots)))
+            fail("(h) 出现计划外截图：%s" % ", ".join(sorted(extra_shots)))
         if not missing and not leftover and not extra_shots:
-            ok("(h) 两风格对比图与单风格截图齐备（3 张），无已下线风格残留")
+            ok("(h) 单主题「苹果白色玻璃」截图齐备（1 张），无已下线风格残留")
         report_path = os.path.join(screenshots_dir, "render-report.json")
         if os.path.exists(report_path):
             try:
                 rr = json.load(open(report_path, encoding="utf-8"))
                 imgs = [os.path.basename(x.get("path", "")) for x in rr.get("images", [])]
                 if sorted(imgs) == sorted(expected_shots):
-                    ok("(h) render-report.json 记录的 3 张 PNG 与交付一致")
+                    ok("(h) render-report.json 记录的 PNG 与交付一致")
                 else:
                     fail("(h) render-report.json 的 PNG 清单不符：%s" % imgs)
             except Exception as exc:
@@ -483,22 +483,24 @@ def main():
     else:
         ok("(h) 风格截图渲染脚本存在")
 
-    # (i) 两套风格契约与残留扫描（v1.3：只保留 cine / glass）
+    # (i) 单主题契约与残留扫描（v1.4：只保留 whiteGlass「苹果白色玻璃」）
     theme_path = os.path.join(ROOT, "Shared", "IslandTheme.swift")
     if os.path.exists(theme_path):
         t = open(theme_path, encoding="utf-8").read()
         cases = re.findall(r"^\s*case\s+(\w+)\s*(?://.*)?$", t, re.M)
-        # 只统计枚举本体的 case（枚举在文件里最先出现，取前两个）
-        if cases[:2] == ["cine", "glass"] and len(cases) == 2:
-            ok("(i) IslandTheme 枚举仅 cine / glass 两套")
+        if cases == ["whiteGlass"]:
+            ok("(i) IslandTheme 枚举仅 whiteGlass 唯一主题")
         else:
             fail("(i) IslandTheme 枚举 case 异常：%s" % cases)
-        if "static let fallback: IslandTheme = .cine" in t and "init(from decoder: Decoder)" in t and "init(stored:" in t:
-            ok("(i) 旧主题值回退：fallback=.cine + 宽容 Decodable + stored 构造齐备")
+        if "static let fallback: IslandTheme = .whiteGlass" in t and "init(from decoder: Decoder)" in t and "init(stored:" in t:
+            ok("(i) 旧主题值安全回退：fallback=.whiteGlass + 宽容 Decodable + stored 构造齐备")
         else:
             fail("(i) 缺少旧主题值安全回退（fallback / init(from:) / init(stored:)）")
-        if re.search(r"case\s+\.(felt|mono)\b", t) or "stitched" in t:
-            fail("(i) IslandTheme.swift 仍残留 felt / mono / stitched")
+    # 唯一主题在共享层必须是 whiteGlass 的蓝色强调 #0071EC
+    if "(red: 0.000, green: 0.443, blue: 0.925)" in open(theme_path, encoding="utf-8").read():
+        ok("(i) 白玻璃强调色 #0071EC 已写入 Shared/IslandTheme.swift")
+    else:
+        fail("(i) Shared/IslandTheme.swift 缺少白玻璃强调色 #0071EC")
     # Swift 源码残留扫描（允许注释里写历史说明，不允许代码符号残留）
     residue_hits = []
     for dp, dn, fn in os.walk(ROOT):
@@ -509,22 +511,22 @@ def main():
             fp = os.path.join(dp, f)
             for ln, line in enumerate(open(fp, encoding="utf-8"), 1):
                 code = line.split("//", 1)[0]
-                if re.search(r"\.(felt|mono)\b|MonoLeadingBar|monoProgress|feltDecorations|monoDecorations|SeededRandom|stitchBorder", code):
+                if re.search(r"\.(felt|mono|cine|glass)\b|MonoLeadingBar|monoProgress|feltDecorations|monoDecorations|cineDecorations|glassDecorations|SeededRandom|stitchBorder", code):
                     residue_hits.append("%s:%d" % (os.path.relpath(fp, ROOT), ln))
     if residue_hits:
         fail("(i) Swift 源码仍有已下线风格残留：%s" % ", ".join(residue_hits[:8]))
     else:
-        ok("(i) Swift 源码无 felt / mono 代码残留")
+        ok("(i) Swift 源码无 felt / mono / cine / glass 代码残留")
     preview_html = os.path.join(screenshots_dir, "preview.html")
     if os.path.exists(preview_html):
         h = open(preview_html, encoding="utf-8").read()
-        themes = re.findall(r'data-theme="([a-z]+)"', h)
-        if sorted(set(themes)) == ["cine", "glass"] and not re.search(r"data-theme=\"(felt|mono)\"", h):
-            ok("(i) preview.html 仅含 cine / glass 两套主题块")
+        themes = re.findall(r'data-theme="([A-Za-z]+)"', h)
+        if sorted(set(themes)) == ["whiteGlass"]:
+            ok("(i) preview.html 仅含 whiteGlass 唯一主题块")
         else:
             fail("(i) preview.html 主题块异常：%s" % sorted(set(themes)))
-        if re.search(r"style-0[34]-", h) or re.search(r"\brow-0[34]\b", h):
-            fail("(i) preview.html 仍有已下线的 row-03 / row-04 或旧图名引用")
+        if re.search(r'data-theme="(cine|glass)"|style-0[23]-(cine|glass)|styles-compare', h):
+            fail("(i) preview.html 仍有 cine / glass 旧主题引用")
     else:
         fail("(i) 缺少 docs/screenshots/preview.html")
 
