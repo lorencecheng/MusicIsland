@@ -116,9 +116,13 @@ enum LRCParser {
         return milliseconds / 1000
     }
 
-    /// 两位小数按百分之一秒，三位小数按千分之一秒，兼容两种 LRC 写法。
+    /// 两位小数按百分之一秒，三位按千分之一秒，一位按十分之一秒；兼容各种 LRC 写法。
     private static func fractionSeconds(_ text: String) -> TimeInterval {
         guard let value = Double(text), !text.isEmpty else { return 0 }
-        return text.count == 2 ? value / 100 : value / 1000
+        switch text.count {
+        case 1: return value / 10
+        case 2: return value / 100
+        default: return value / 1000
+        }
     }
 }
