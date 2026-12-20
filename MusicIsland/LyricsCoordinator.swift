@@ -215,16 +215,6 @@ final class LyricsCoordinator {
         Task { await push(snapshot: snapshot, lyrics: lyrics, now: Date()) }
     }
 
-    /// 滚动模式开关：true = 像素滚动，false = 静态淡出兜底。
-    var marqueeScrollEnabled: Bool {
-        get {
-            groupDefaults?.object(forKey: MusicIslandConfig.marqueeScrollKey) as? Bool ?? true
-        }
-        set {
-            groupDefaults?.set(newValue, forKey: MusicIslandConfig.marqueeScrollKey)
-        }
-    }
-
     /// 后台保活开关，转发给 BackgroundKeepAlive 持久化。
     var keepAliveEnabled: Bool {
         get { keepAlive.isEnabled }
