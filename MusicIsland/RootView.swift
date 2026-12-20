@@ -90,11 +90,11 @@ struct WhiteGlassBackdrop: View {
                     .resizable()
                     .scaledToFill()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
                     .blur(radius: 92, opaque: true)
                     .saturation(1.55)
                     .opacity(0.46)
                     .scaleEffect(1.18)
+                    .clipped()
             }
             RadialGradient(
                 colors: [tints.0.opacity(0.52), Color.clear],
@@ -114,7 +114,10 @@ struct WhiteGlassBackdrop: View {
                 endPoint: .bottom
             )
         }
-        .animation(.easeInOut(duration: 0.8), value: artworkData)
+        // v1.7：不再对整棵背景树做隐式动画（封面异步到达时首帧动画会触发布局测量抖动）；
+        // 外层强制裁剪，避免 blur + scaleEffect 的过绘内容影响首帧尺寸。
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
         .ignoresSafeArea()
     }
 }
@@ -216,8 +219,6 @@ struct RootView: View {
     var body: some View {
         NavigationStack {
             ZStack(alignment: .bottom) {
-                WhiteGlassBackdrop(artworkData: snapshot?.artworkData)
-
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         statusRow
@@ -244,6 +245,12 @@ struct RootView: View {
                     }
                 }
             }
+            // v1.7：背景改为 background 修饰器（不参与 ZStack 布局测量），彻底消除冷启动首帧尺寸异常。
+            .background {
+                WhiteGlassBackdrop(artworkData: snapshot?.artworkData)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
             .navigationTitle("灵动岛歌词")
             .navigationBarTitleDisplayMode(.large)
             .toolbarColorScheme(.light, for: .navigationBar)
@@ -274,9 +281,15 @@ struct RootView: View {
     @ViewBuilder
     private var nowPlayingSection: some View {
         if let snapshot {
-            let elapsed = snapshot.playbackElapsed(at: Date())
-            let progress: Double = snapshot.duration > 0
-                ? min(max(elapsed / snapshot.duration, 0), 1)
+            // v1.7：首帧快照可能 duration=0 / elapsed=NaN → 进度条宽度会算出 NaN/Infinity 撑坏布局；
+            // 统一收敛为有限值，布局只依赖明确尺寸。
+            let rawDuration = snapshot.duration
+            let safeDuration: TimeInterval = (rawDuration.isFinite && rawDuration > 0) ? rawDuration : 0
+            let rawElapsed = snapshot.playbackElapsed(at: Date())
+            let elapsed: TimeInterval = rawElapsed.isFinite ? max(0, rawElapsed) : 0
+            let clampedElapsed: TimeInterval = safeDuration > 0 ? min(elapsed, safeDuration) : elapsed
+            let progress: Double = safeDuration > 0
+                ? min(max(clampedElapsed / safeDuration, 0), 1)
                 : 0
 
             VStack(alignment: .leading, spacing: 0) {
@@ -315,7 +328,7 @@ struct RootView: View {
                                         endPoint: .trailing
                                     )
                                 )
-                                .frame(width: max(2, proxy.size.width * progress))
+                                .frame(width: barWidth(proxyWidth: proxy.size.width, progress: progress))
                                 .shadow(color: AppPalette.accent.opacity(0.45), radius: 6, x: 0, y: 0)
                                 .animation(.easeInOut(duration: 0.35), value: progress)
                         }
@@ -323,9 +336,9 @@ struct RootView: View {
                     .frame(height: 3)
 
                     HStack {
-                        Text(LyricsTimeFormat.clock(elapsed))
+                        Text(LyricsTimeFormat.clock(clampedElapsed))
                         Spacer()
-                        Text(LyricsTimeFormat.clock(snapshot.duration))
+                        Text(LyricsTimeFormat.clock(safeDuration))
                     }
                     .font(.system(size: 12, weight: .semibold))
                     .monospacedDigit()
@@ -358,6 +371,12 @@ struct RootView: View {
         }
     }
 
+    private func barWidth(proxyWidth: CGFloat, progress: Double) -> CGFloat {
+        guard proxyWidth.isFinite, proxyWidth > 0, progress.isFinite else { return 2 }
+        let width = proxyWidth * CGFloat(min(max(progress, 0), 1))
+        return width.isFinite ? max(2, min(width, proxyWidth)) : 2
+    }
+
     private func artworkView(data: Data?) -> some View {
         ZStack {
             if let data, let image = UIImage(data: data) {
@@ -373,6 +392,7 @@ struct RootView: View {
             }
         }
         .frame(width: 96, height: 96)
+        .clipped()
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .shadow(color: Color(red: 0.12, green: 0.16, blue: 0.24).opacity(0.28), radius: 16, x: 0, y: 10)
     }
@@ -614,6 +634,7 @@ struct RootView: View {
             }
             .buttonStyle(.plain)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .musicIslandGlass(cornerRadius: 24, tint: ArtworkPalette.tints(from: snapshot?.artworkData).0.opacity(0.18))
         .padding(.top, 26)
     }
@@ -648,6 +669,7 @@ struct RootView: View {
         }
         .buttonStyle(.plain)
         .disabled(disabled)
+        .frame(maxWidth: .infinity)
         .padding(7)
         .musicIslandGlass(cornerRadius: 33, tint: AppPalette.accent.opacity(0.10))
         .padding(.horizontal, 16)
