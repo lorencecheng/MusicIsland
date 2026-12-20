@@ -52,6 +52,10 @@ jobs:
         # 代码骨架 / 契约 / 工作流 / scheme / preview.html 文本源仍全量校验。
         run: set -o pipefail; python3 tools/check_project.py --skip-shots 2>&1 | tee "$RUNNER_TEMP/check.log"
 
+      - name: 生成 App 图标（纯 Python，无第三方依赖）
+        # 仓库走文本通道，二进制 PNG 不入库；在 macOS runner 上用 tools/generate_icon.py 现画 1024×1024 图标。
+        run: python3 tools/generate_icon.py MusicIsland/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+
       - name: 打印工具链版本
         run: |
           xcodebuild -version
