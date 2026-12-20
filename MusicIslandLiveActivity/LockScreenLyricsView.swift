@@ -97,6 +97,15 @@ struct LockScreenLyricsView: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.82)
                 .fixedSize(horizontal: false, vertical: true)
+            // 译文副行（App 内开启「歌词翻译」并已译好当前句时才出现）
+            if let translation = state.translation, !translation.isEmpty {
+                Text(translation)
+                    .font(Typography.font(palette: palette, size: 13.5, weight: .medium))
+                    .foregroundColor(IslandColors.inkSecondary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let next, !next.isEmpty {
                 Text(next)
                     .font(Typography.font(palette: palette, size: 12.5, weight: .medium))
