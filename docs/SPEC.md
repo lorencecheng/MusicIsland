@@ -2,6 +2,10 @@
 
 # MusicIsland · 工程规格书（丞相下发版 v1.0）
 
+> **v1.5 修订（build 5，最高优先级，覆盖下文全部版本描述）**：① 进度不同步修复：`NowPlayingMonitor` 四源解析（`currentPlaybackTime` → 私有 MediaRemote 弱链接 → `MPNowPlayingInfoCenter.nowPlayingInfo` → 持久化连续性锚点），同一份 `TrackSnapshot(elapsed, capturedAt)` 驱动 App 内 / 锁屏卡 / 灵动岛展开 / 紧凑 / 车载；刷新键先 `refreshNow()` 再重载重锚。② 锁屏封面修复：ContentState 预算 3800B、优先保内嵌封面（`ArtworkStore.inlineThumbnailCandidates` 多档候选），封面四路兜底（nowPlayingItem → nowPlayingInfo → MediaRemote → iTunes Search）。见 `docs/PROGRESS-SYNC-FIX.md`。
+
+
+
 > 本文件是唯一方案依据。兵部按 1:1 落地，吏部按第 9 节验收，不得自行增删功能、改文件名、换风格。
 > **当前版本 v1.3**：视觉风格列为用户裁决后只剩 2 套——胶片沙龙 `cine`（默认）与液态玻璃 `glass`；v1.2 的 `felt` / `mono` 已下线（见 §13）。
 
