@@ -137,7 +137,7 @@ def parse_objects(clean):
     """
     objects = {}
     pos = 0
-    def_re = re.compile(r"([0-9a-f]{24})\s*=\s*{")
+    def_re = re.compile(r"([0-9a-f]{24})\s*=\s*\{")
     while True:
         m = def_re.search(clean, pos)
         if not m:
@@ -589,7 +589,7 @@ def main():
          and "MusicIslandRefreshIntent" in lock),
         ("繁简映射覆盖 開/著 等缺失字",
          "開开" in read("Shared/LyricModels.swift") and "zhuKeepNext" in read("Shared/LyricModels.swift")
-         and 'ch == "著"' in read("Shared/LyricModels.swift")),
+         and "ch == \"著\"" in read("Shared/LyricModels.swift")),
         ("Live Activity 视图保留 TimelineView(context.date) 本地推导 + 系统 timer 互补",
          "TimelineView(" in live_activity and "currentDateOverride: timeline.date" in live_activity
          and "TimelineView(" in expanded and "TimelineView(" in compact
