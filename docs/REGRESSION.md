@@ -34,7 +34,7 @@
 |---|----|--------|------|------|----------|
 | C1 | 紧凑左句非空 | 走查 compactSnippet | 当前行 nil/空→「♪」；无同步歌词→「暂无歌词」 | 契约命中；3 字步进窗 0.9s/字 | 静态 |
 | C2 | 紧凑限宽 | 走查 IslandCompactLeading | 3 字/44pt，13pt 白 96% | 参数化 maxChars/maxWidth；minimumScaleFactor 0.72 | 静态 |
-| C3 | 受限宽度适配 | 走查 iOS 27 分支 | 双活动/横屏压 2 字/30pt、封面 22pt | IslandAdaptiveLeading/Trailing + #available(iOS 27.0) + #if compiler(>=6.3)；API 实际 iOS 27.0+（Apple 文档核实）；CI 若为 Xcode 26 则该适配条件编译排除，核心左句不受影响 | 静态 |
+| C3 | 受限宽度适配 | 走查 iOS 27 分支 + 真机双活动 | 双活动/横屏压 2 字/30pt、封面 22pt | IslandAdaptiveLeading/Trailing + @available(iOS 27.0) + 自定义编译条件 MUSICISLAND_IOS27_SDK 按 SDK 门控（API 实际 iOS 27.0+，Apple 文档核实）；当前 CI 为 iOS 26.5 SDK，该适配未编入，回退固定 3 字/44pt（minimumScaleFactor 0.72+截断保证左句可见）；完整自适应需 iOS 27 SDK 构建启用后真机复核 | 静态 + PENDING DEVICE |
 | C4 | 极简态歌词+进度环 | 走查 IslandMinimal | 2 字歌词叠封面+进度环 | 2 字 10.5pt 白+黑 38% 遮罩+2.4pt 环 | 静态 |
 | C5 | 展开三行+三键 | 走查 IslandExpandedView | 三行歌词+上一首/暂停/下一首 | 三行 12.5/18/12.5pt；三键 Button(intent:) 44×44 / 48×44 热区（吏部 I8 整改） | 静态 |
 | C6 | 按键降级深链 | 走查 widgetURL | 点岛体拉起 App | musicisland://nowplaying + onOpenURL→handleDeepLink | 静态 |
