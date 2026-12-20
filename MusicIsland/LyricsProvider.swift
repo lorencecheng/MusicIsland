@@ -37,7 +37,7 @@ extension LyricsError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .notFound:
-            return "未在 LRCLIB 匹配到逐行歌词"
+            return "未匹配到逐行歌词（LRCLIB / 网易云音乐均未收录）"
         case .network(let message):
             return "网络请求失败：\(message)"
         case .invalidResponse:
