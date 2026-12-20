@@ -68,7 +68,12 @@ struct IslandExpandedLyrics: View {
     let state: LyricsActivityAttributes.ContentState
 
     var body: some View {
-        let now = Date()
+        TimelineView(.periodic(from: Date(), by: 0.5)) { timeline in
+            lyrics(now: timeline.date)
+        }
+    }
+
+    private func lyrics(now: Date) -> some View {
         let previousText = LyricTimeline.previousText(state: state, at: now)
         let currentText = LyricTimeline.currentText(state: state, at: now)
         let nextText = LyricTimeline.nextText(state: state, at: now)
