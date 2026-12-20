@@ -179,10 +179,10 @@
 				TargetAttributes = {
 					ba5661210630377b8acfaeec = {
 						CreatedOnToolsVersion = 15.0;
-						};
+					};
 					3c2df864ff2e055e4ef87c1d = {
 						CreatedOnToolsVersion = 15.0;
-						};
+					};
 				};
 			};
 			buildConfigurationList = 41ca5707e3e5ef2922b44cbe;
