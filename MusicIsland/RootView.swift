@@ -1,12 +1,12 @@
 //
 //  RootView.swift
-//  MusicIsland · 主 App（v1.4 · 苹果白色玻璃）
+//  MusicIsland · 主 App（v1.7.1 · 苹果白色玻璃）
 //
 //  布局（自上而下，全部在 L0 内容层，直接落在浅色光晕底上，不糊玻璃）：
 //  1. 原生 Large Title「灵动岛歌词」+ 实时活动状态行
 //  2. 正在播放：封面 96pt / 歌名 / 歌手 / 3pt 进度条 + 双时间码
 //  3. 歌词：无卡片、无描边，当前句 29pt 加粗墨色，相邻句逐级变淡
-//  4. 不透明白卡：外观「苹果白色玻璃」信息行 + 设置入口（不是玻璃，只是内容分组）
+//  4. 透明白卡：仅「设置」入口（v1.7.1 移除单主题「苹果白色玻璃」说明行；不是玻璃，只是内容分组）
 //  唯一常驻玻璃：底部浮动胶囊栏（ultraThinMaterial + 白渐变 + 1pt 高光描边），内含强调蓝主按钮。
 //  颜色取自设计稿：墨 #0B0D12、次字 #5F6B7A、强调 #0071EC、底 #F2F4F8 → #E7ECF4。
 //
@@ -464,8 +464,7 @@ struct RootView: View {
                     }
                 }
                 .padding(.top, 4)
-
-                offsetControls
+                // v1.7.1：移除此处的内联偏移校准行（与设置页「歌词偏移校准」重复），统一收敛到设置页。
             } else {
                 let plain = (coordinator.lyrics?.plainText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 let headline = (plain.isEmpty || plain.hasPrefix("暂无歌词")) ? "暂无歌词" : plain
@@ -518,137 +517,52 @@ struct RootView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// 歌词偏移校准：±0.5s 步进，按歌曲持久化，与进度锚点解耦。
-    private var offsetControls: some View {
-        HStack(spacing: 8) {
-            Button {
-                coordinator.adjustLyricOffset(by: -0.5)
-            } label: {
-                Image(systemName: "minus")
-                    .font(.system(size: 11, weight: .bold))
-                    .frame(width: 30, height: 28)
-            }
-            .buttonStyle(.bordered)
-            .tint(AppPalette.accent)
-            .accessibilityLabel("歌词延后 0.5 秒")
-
-            Text(String(format: "歌词偏移 %+.1fs", coordinator.lyricOffset))
-                .font(.system(size: 12, weight: .semibold))
-                .monospacedDigit()
-                .foregroundColor(AppPalette.secondary)
-                .contentTransition(.numericText())
-                .animation(.snappy(duration: 0.25), value: coordinator.lyricOffset)
-
-            Button {
-                coordinator.adjustLyricOffset(by: 0.5)
-            } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 11, weight: .bold))
-                    .frame(width: 30, height: 28)
-            }
-            .buttonStyle(.bordered)
-            .tint(AppPalette.accent)
-            .accessibilityLabel("歌词提前 0.5 秒")
-
-            if coordinator.lyricOffset != 0 {
-                Button("归零") {
-                    coordinator.resetLyricOffset()
-                }
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(AppPalette.accent)
-                .buttonStyle(.plain)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.top, 4)
-    }
-
-    // MARK: - 不透明白卡：外观 + 设置（不是玻璃，只是内容分组）
+    // MARK: - 透明白卡：仅设置入口（v1.7.1 移除单主题「苹果白色玻璃」说明行）
+    // 全 App 只有一个主题，说明「唯一外观」属画蛇添足；白卡只保留「设置」一行，首页更简洁。
 
     private var infoCard: some View {
-        VStack(spacing: 0) {
-            // 外观：单主题后的静态信息行（原风格画廊下线）
+        NavigationLink {
+            SettingsView(coordinator: coordinator)
+        } label: {
             HStack(spacing: 13) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(
                             LinearGradient(
-                                colors: [Color.white, Color(red: 0.87, green: 0.91, blue: 0.96)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
+                                colors: [
+                                    Color(red: 0.184, green: 0.592, blue: 1.0),
+                                    AppPalette.accent
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
                             )
                         )
-                    Image(systemName: "circle.lefthalf.filled")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(AppPalette.ink)
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(.white)
                 }
                 .frame(width: 34, height: 34)
-                .shadow(color: Color.black.opacity(0.10), radius: 4, x: 0, y: 2)
+                .shadow(color: AppPalette.accent.opacity(0.35), radius: 5, x: 0, y: 3)
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(IslandTheme.whiteGlass.displayName)
+                    Text("设置")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundColor(AppPalette.ink)
-                    Text("唯一外观 · \(IslandTheme.whiteGlass.subtitle)")
+                    Text("偏移校准 · 繁简转换 · 歌词匹配")
                         .font(.system(size: 12.5, weight: .medium))
                         .foregroundColor(AppPalette.secondary)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.85)
                 }
                 Spacer(minLength: 8)
-                AppearanceSwatch()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(AppPalette.ink.opacity(0.32))
             }
             .frame(minHeight: 64)
             .padding(.horizontal, 16)
-
-            Rectangle()
-                .fill(AppPalette.ink.opacity(0.08))
-                .frame(height: 0.5)
-                .padding(.leading, 62)
-
-            NavigationLink {
-                SettingsView(coordinator: coordinator)
-            } label: {
-                HStack(spacing: 13) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        Color(red: 0.184, green: 0.592, blue: 1.0),
-                                        AppPalette.accent
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-                        Image(systemName: "slider.horizontal.3")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundColor(.white)
-                    }
-                    .frame(width: 34, height: 34)
-                    .shadow(color: AppPalette.accent.opacity(0.35), radius: 5, x: 0, y: 3)
-
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("设置")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundColor(AppPalette.ink)
-                        Text("偏移校准 · 繁简转换 · 歌词匹配")
-                            .font(.system(size: 12.5, weight: .medium))
-                            .foregroundColor(AppPalette.secondary)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(AppPalette.ink.opacity(0.32))
-                }
-                .frame(minHeight: 64)
-                .padding(.horizontal, 16)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .frame(maxWidth: .infinity, alignment: .leading)
         .musicIslandGlass(cornerRadius: 24, tint: ArtworkPalette.tints(from: snapshot?.artworkData).0.opacity(0.18))
         .padding(.top, 26)
