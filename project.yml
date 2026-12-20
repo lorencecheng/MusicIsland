@@ -39,13 +39,16 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_PREVIEWS: YES
-        MARKETING_VERSION: "1.6.0"
-        CURRENT_PROJECT_VERSION: "6"
+        MARKETING_VERSION: "1.7.0"
+        CURRENT_PROJECT_VERSION: "7"
         LD_RUNPATH_SEARCH_PATHS:
           - "$(inherited)"
           - "@executable_path/Frameworks"
     dependencies:
       - target: MusicIslandLiveActivity
+        embed: true
+        codeSign: true
+      - target: MusicIslandTodayWidget
         embed: true
         codeSign: true
 
@@ -65,8 +68,30 @@ targets:
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
         ENABLE_PREVIEWS: YES
-        MARKETING_VERSION: "1.6.0"
-        CURRENT_PROJECT_VERSION: "6"
+        MARKETING_VERSION: "1.7.0"
+        CURRENT_PROJECT_VERSION: "7"
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/../../Frameworks"
+
+  MusicIslandTodayWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: MusicIslandWidget
+      - path: Shared
+    settings:
+      BASE:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lorence.musicisland.TodayWidget
+        PRODUCT_NAME: "$(TARGET_NAME)"
+        INFOPLIST_FILE: MusicIslandWidget/Info.plist
+        CODE_SIGN_ENTITLEMENTS: MusicIslandWidget/MusicIslandWidget.entitlements
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        ENABLE_PREVIEWS: YES
+        MARKETING_VERSION: "1.7.0"
+        CURRENT_PROJECT_VERSION: "7"
         LD_RUNPATH_SEARCH_PATHS:
           - "$(inherited)"
           - "@executable_path/../../Frameworks"
