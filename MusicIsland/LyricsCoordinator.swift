@@ -72,7 +72,7 @@ final class LyricsCoordinator {
         let simplify = simplifiedEnabled
         let userOffset = lyricOffset
         if userOffset == 0 && !simplify { return out }
-        out.offset = raw.offset + userOffset
+        out.offset += userOffset
         if simplify {
             out.lines = out.lines.map { LyricLine(time: $0.time, text: ChineseScriptConverter.simplified($0.text)) }
             if let plain = out.plainText { out.plainText = ChineseScriptConverter.simplified(plain) }
