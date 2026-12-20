@@ -1,5 +1,6 @@
-# MusicIsland（v1.7.0 · build 7 · 苹果白色玻璃）
+# MusicIsland（v1.7.0 · build 8 · 苹果白色玻璃）
 
+> **v1.7.1 UI 精简（build 8，12-21 候选包界面反馈修订，覆盖下文旧说明）**：① **首页去单主题说明卡**：移除「苹果白色玻璃｜唯一外观 · 明亮通透 · 系统级玻璃」整行（全 App 只有一个主题，无需展示说明），白卡只保留「设置」入口；② **首页去重复**：移除歌词区下方与设置页重复的内联偏移 ± 行，统一收敛到设置页「歌词偏移校准」；③ **设置页逐项清理**：移除无效的「像素滚动歌词」开关（P3/P8 已裁决不做滚动，开关无读取点）、移除低价值「歌词源状态」行、「缓存歌曲 N 首」并入「清空歌词缓存」行尾、诊断折叠进「诊断（开发者）」分组、精简过时说明文案；分组为 播放 / 歌词偏移校准（按歌曲记住）/ 歌词匹配 / 诊断（开发者）；④ 版本 1.7.0 build 8（MARKETING_VERSION 不变，CURRENT_PROJECT_VERSION 7→8）；⑤ 预览图更新 style-01-white-glass.png，新增 v17-settings.png（设计 mock）。
 > **v1.7 修复与新增（build 7，最高优先级，覆盖下文旧说明）**：
 > ① **锁屏/灵动岛不再依赖 Widget 端 TimelineView 秒级 tick**：真机证实 Live Activity 的 `TimelineView` 在锁屏/黑屏下不执行。锁屏已播/剩余时间改用系统自走的 `Text(timerInterval:countsDown:)`，进度条改用 `ProgressView(timerInterval:countsDown:)`；App 端 `LyricsCoordinator` 在「当前行变化、每 2.5s 心跳、封面后到、播放/暂停、回到前台/deep link」时主动 `activity.update`，`push` 前先 `monitor.refreshNow()` 再取同一时刻 `anchorDate`/`anchorElapsed`；`BackgroundKeepAlive` 改 `volume=1.0`（全零 PCM 仍静音）并监听中断/媒体服务重置自愈，刷新键仅作兜底。
 > ② **封面占位**：iTunes 搜不到时新增网易云搜索→歌曲详情→专辑封面第二兜底（《最佳位置》实测 iTunes 返回 0 条、网易云可命中）；`makeState` 预算先为封面预留 700B；封面后到以「曲目+字节指纹」去重补推。
@@ -114,7 +115,7 @@ MusicIsland/
 - **后台保活为实验性方案**：通过静音音频与 `playback` 类别（`mixWithOthers`）维持后台存活，用于持续同步歌词；该方案存在 App Store 审核被拒的风险，可在设置页关闭保活开关。
 - **歌词覆盖率依赖 LRCLIB**：歌词来自 LRCLIB 公开曲库，冷门歌曲、翻唱曲目、部分外文歌可能没有同步歌词；纯音乐曲目显示「纯音乐 · 无歌词」。也可在设置页手动粘贴 LRC 文本覆盖当前歌缓存。
 - **模拟器限制**：模拟器不支持灵动岛，只能观察锁屏卡片；灵动岛各区域的实际效果以真机为准。
-- **App 图标为预留占位**：`AppIcon.appiconset` 目前只有 1024×1024 的尺寸声明、无实际图片，真机安装后图标为空白。需自行放入一张 1024×1024 的 PNG，或用 SF Symbol 生成图标；图标缺失不影响编译与 Live Activity 功能。
+- **App 图标**：由 `tools/generate_icon.py` 在 CI 现画 1024×1024（白玻璃+黑曜石灵动岛+7 根声波柱+细蓝进度胶囊，无文字），仓库不存二进制 PNG；本地预览见 `docs/screenshots/icon-1024.png`。
 
 ## 6. 两套视觉风格（v1.3）
 
