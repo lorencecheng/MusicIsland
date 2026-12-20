@@ -570,6 +570,8 @@ def main():
     widget = read("MusicIslandWidget/MusicIslandWidget.swift")
     live_ctrl = read("MusicIsland/LiveActivityController.swift")
     live_activity = read("MusicIslandLiveActivity/LyricsLiveActivity.swift")
+    theme_styles = read("MusicIslandLiveActivity/ThemeStyles.swift")
+    settings = read("MusicIsland/SettingsView.swift")
 
     j_checks = [
         ("push 前同步 refreshNow 再取 anchorDate",
@@ -592,7 +594,9 @@ def main():
          "TimelineView(" in live_activity and "currentDateOverride: timeline.date" in live_activity
          and "TimelineView(" in expanded and "TimelineView(" in compact
          and "Text(timerInterval:" in lock and "ProgressView(timerInterval:" in lock),
-        ("紧凑态 3 字步进窗 + 有限宽度", "maxChars: 3" in compact and "maxWidth: 44" in compact),
+        ("紧凑态 3 字步进窗 + 有限宽度（参数化，受限宽度压 2 字/30pt）",
+         "var maxChars: Int = 3" in compact and "var maxWidth: CGFloat = 44" in compact
+         and "limitedWidth ? 2 : 3" in compact and "limitedWidth ? 30 : 44" in compact),
         ("极简态叠歌词字符", "maxChars: 2" in compact),
         ("Apple Music 并发时提高 relevance", "relevanceScore: 100.0" in live_ctrl),
         ("iTunes 失败后网易云封面兜底", "fetchNeteaseArtwork" in monitor and "api/song/detail" in monitor),
@@ -603,6 +607,18 @@ def main():
         ("RootView 进度宽度 NaN/Infinity 守卫", "barWidth(proxyWidth:" in root and "proxyWidth.isFinite" in root),
         ("WhiteGlassBackdrop 外层裁剪且无隐式布局动画",
          root.count(".clipped()") >= 3 and ".animation(.easeInOut(duration: 0.8), value: artworkData)" not in root),
+        ("灵动岛受限宽度适配（iOS 26 isDynamicIslandLimitedInWidth）",
+         "isDynamicIslandLimitedInWidth" in compact and "IslandAdaptiveLeading" in live_activity
+         and "IslandAdaptiveTrailing" in live_activity and "#available(iOS 26.0, *)" in live_activity),
+        ("锁屏深色模式优雅降级（colorScheme → 深底白字玻璃）",
+         "colorScheme" in lock and "isDark" in lock and "isDark" in theme_styles),
+        ("锁屏动态字体（UIFontMetrics，上限 1.6×）",
+         "UIFontMetrics.default.scaledFont" in theme_styles and "maximumPointSize: size * 1.6" in theme_styles),
+        ("首启引导与权限说明（设置页可重看）",
+         "OnboardingView" in root and "shownKey" in root and "OnboardingView" in settings
+         and "实时活动" in root and "后台保活" in root),
+        ("清缓存二次确认",
+         "confirmationDialog" in settings and "isClearCacheConfirmPresented" in settings),
     ]
     j_failed = [name for name, okk in j_checks if not okk]
     if j_failed:
