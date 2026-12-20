@@ -235,10 +235,10 @@ final class LRCLIBClient: LyricsProvider, Sendable {
 
         // 3) 网易云音乐兜底（带 tlyric 译文）。
         if let lyrics = await searchNetEase(query: query) { return lyrics }
-        // 4) QQ 音乐兜底。
-        if let lyrics = await searchQQ(query: query) { return lyrics }
-        // 5) 酷狗兜底（KRC 加密跳过，仅取 LRC）。
-        if let lyrics = await searchKugou(query: query) { return lyrics }
+        // 4) QQ 音乐兜底（候选已按统一打分排序，取最高分）。
+        if let lyrics = await qqCandidates(query: query).first?.lyrics { return lyrics }
+        // 5) 酷狗兜底（仅取 LRC，KRC 跳过）。
+        if let lyrics = await kugouCandidates(query: query).first?.lyrics { return lyrics }
 
         if let networkError { throw networkError }
         throw LyricsError.notFound
