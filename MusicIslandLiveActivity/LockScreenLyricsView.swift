@@ -38,7 +38,7 @@ struct LockScreenLyricsView: View {
             .padding(.top, 13)
             .padding(.bottom, 12)
             .frame(minHeight: 150)
-            .background(ThemeSurface(theme: state.theme, palette: palette))
+            .background(ThemeSurface(theme: state.theme, palette: palette, artworkData: state.artworkData))
         }
     }
 
@@ -91,12 +91,14 @@ struct LockScreenLyricsView: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
-            Text(current.isEmpty ? "♪" : current)
+            Text(current.isEmpty ? "暂无歌词" : current)
                 .font(Typography.font(palette: palette, size: 21, weight: .bold))
                 .foregroundColor(IslandColors.ink)
                 .lineLimit(2)
                 .minimumScaleFactor(0.82)
                 .fixedSize(horizontal: false, vertical: true)
+                .contentTransition(.opacity)
+                .animation(.easeInOut(duration: 0.28), value: current)
             // 译文副行（App 内开启「歌词翻译」并已译好当前句时才出现）
             if let translation = state.translation, !translation.isEmpty {
                 Text(translation)
@@ -115,6 +117,8 @@ struct LockScreenLyricsView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("当前歌词：\(current.isEmpty ? \"暂无歌词\" : current)")
     }
 
     // MARK: - 底行：进度条 + 时间
@@ -127,8 +131,15 @@ struct LockScreenLyricsView: View {
                     Capsule()
                         .fill(IslandColors.ink.opacity(0.14))
                     Capsule()
-                        .fill(IslandColors.accent)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color(red: 0.30, green: 0.68, blue: 1.0), IslandColors.accent],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
                         .frame(width: max(2, proxy.size.width * progress))
+                        .shadow(color: IslandColors.accent.opacity(0.38), radius: 4, x: 0, y: 0)
                 }
             }
             .frame(height: 2.5)
