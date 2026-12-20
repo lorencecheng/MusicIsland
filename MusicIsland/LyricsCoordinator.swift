@@ -207,8 +207,11 @@ final class LyricsCoordinator {
         if drift > 2.0 {
             return true
         }
+        // 窗口将尽：v1.4 窗口已扩到 48 行（通常覆盖到歌尾），只有当前行真的推进到窗口末段
+        // （距队尾不足 3 行）才重建；正常整首歌不再中途推送，把系统更新额度留给切歌 / 暂停 / 拖动。
         if let index = state.windowIndex(at: now),
-           index >= LyricWindowBuilder.refreshThreshold {
+           index >= LyricWindowBuilder.refreshThreshold,
+           index >= state.window.count - 3 {
             return true
         }
         if fingerprint(lyrics) != lastLyricsFingerprint {
@@ -230,18 +233,24 @@ final class LyricsCoordinator {
         isPushing = true
         defer { isPushing = false }
 
-        let state = makeState(snapshot: snapshot, lyrics: lyrics, now: now)
+        // 以「此刻」为准重新对齐锚点：
+        // 1) 传入的 snapshot 可能来自 0.5s 轮询甚至网络请求之前，直接拿它的 elapsed 配上新的 anchorDate
+        //    会让整条歌词时间轴整体滞后；这里用 snapshot.elapsed(at:) 把播放位置外推到 anchorDate。
+        // 2) 同一首歌时，用 monitor 最新一次读数覆盖旧快照（切歌途中则沿用传入的）。
+        let anchorDate = Date()
+        let latest = monitor.snapshot.flatMap { $0.cacheKey == snapshot.cacheKey ? $0 : nil } ?? snapshot
+        let state = makeState(snapshot: latest, lyrics: lyrics, now: anchorDate)
 
-        if currentActivityTrackKey != snapshot.cacheKey {
+        if currentActivityTrackKey != latest.cacheKey {
             await activityController.end()
-            await activityController.start(trackKey: snapshot.cacheKey, state: state)
-            currentActivityTrackKey = snapshot.cacheKey
+            await activityController.start(trackKey: latest.cacheKey, state: state)
+            currentActivityTrackKey = latest.cacheKey
         } else {
             await activityController.update(state: state)
         }
 
         lastState = state
-        lastIsPlaying = snapshot.isPlaying
+        lastIsPlaying = latest.isPlaying
     }
 
     // MARK: - 歌词加载
@@ -261,8 +270,9 @@ final class LyricsCoordinator {
             refreshCachedCount()
 
             // 活动推送统一走 push 通道（受 isPushing 防重入保护），不在此直连 Activity。
+            // 注意：fetch 可能耗时数秒，push 内部会用 monitor 的最新读数 + 外推到当前时刻重新对齐锚点。
             guard isActive else { return }
-            await push(snapshot: snapshot, lyrics: matched, now: Date())
+            await push(snapshot: monitor.snapshot ?? snapshot, lyrics: matched, now: Date())
         } catch {
             lyrics = SyncedLyrics.placeholder
             lastLyricsFingerprint = fingerprint(.placeholder)
@@ -281,24 +291,40 @@ final class LyricsCoordinator {
             jpegData: snapshot.artworkData,
             trackKey: snapshot.cacheKey
         )
+        // 锚点时刻的播放进度 = 快照读数 + 读数之后经过的播放时间（暂停则为 0）。
+        // 这样 anchorElapsed 与 anchorDate 描述的是同一瞬间，Widget 的本地时间轴从正确相位起算。
+        let elapsedAtAnchor = snapshot.playbackElapsed(at: now)
         let built = LyricWindowBuilder.build(
             lyrics: lyrics,
-            elapsed: snapshot.elapsed,
+            elapsed: elapsedAtAnchor,
             now: now
         )
-        return LyricsActivityAttributes.ContentState(
+        var state = LyricsActivityAttributes.ContentState(
             title: snapshot.title,
             artist: snapshot.artist,
             artworkFileName: artworkFileName,
+            artworkData: ArtworkStore.inlineThumbnail(from: snapshot.artworkData),
             isPlaying: snapshot.isPlaying,
             theme: theme,
             duration: snapshot.duration,
-            anchorElapsed: snapshot.elapsed,
+            anchorElapsed: elapsedAtAnchor,
             anchorDate: now,
             window: built.window,
             firstLineIndex: built.firstIndex,
             hasSyncedLyrics: lyrics.isSynced && !lyrics.lines.isEmpty
         )
+        // ActivityKit 硬上限 4KB（编码后整包必须 < 4096 字节）：
+        // 先丢内嵌封面（回退容器文件 / 占位），仍超限再从窗口尾部逐行收缩（至少保留当前行前后 3 行）。
+        func encodedSize(_ value: LyricsActivityAttributes.ContentState) -> Int {
+            (try? JSONEncoder().encode(value))?.count ?? 0
+        }
+        if encodedSize(state) > 3600 {
+            state.artworkData = nil
+            while state.window.count > 4 && encodedSize(state) > 3600 {
+                state.window.removeLast()
+            }
+        }
+        return state
     }
 
     // MARK: - 工具
