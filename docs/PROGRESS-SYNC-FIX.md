@@ -76,3 +76,27 @@ python3 tools/simulate_sync.py
 6. 后台锁屏 1–2 分钟后回到桌面看卡片：时间仍与 Apple Music 一致。
 7. 封面：锁屏卡 38pt 与灵动岛展开 22pt / 紧凑 26pt 显示真实专辑封面（非蓝色音符）。
 8. 若仍有偏差：打开 App → 设置 →「播放进度诊断」截图，可直接看出 `player` / `info` / `MediaRemote` 哪一路有值、采用哪一路。
+---
+
+# v1.6（build 6）真机回归二：后台进度冻结（P0）+ 封面已修复确认
+
+真机截图（v1.5 build 5）：锁屏卡片封面已是真实专辑封面（张敬轩《笑忘书》），三行歌词渲染正常；设置页诊断 `采用 player.currentPlaybackTime → 209.2s；player=209.2 · info=空 · rate=— · info 推算=— · MediaRemote=— · 锚点续推=209.2`（19:03）；但 19:02 锁屏卡停在 `2:13 · 剩 2:18`（对应歌词「遊戲 就算愉快不會幸福」），Apple Music 为 `3:05 · 剩 1:27`，卡片不动。
+
+## 根因
+
+1. **后台 `currentPlaybackTime` 冻结**：前台读到 209.2s 正确；App 切后台 / 锁屏后该值停在最后一次前台读数（约 133s）。旧逻辑只要 `player > 0.5` 就采用，MediaRemote 因 `publicUsable = true` 从不轮询（诊断 `MediaRemote=—` 即未查询，不代表不可用）。
+2. **冻结检测自锁**：旧 `lastAnchor` 每次 tick 都被当前选中的 elapsed（即冻结的 raw 133.3）覆盖，`continuity - raw` 永远只差一个 tick（<2.5s），冻结判定永不触发；于是每次 push 都把 anchor 重设为 133.3，卡片恒在 2:13。
+3. 锁屏视图本身正确：`TimelineView(.periodic)` 按 `state.elapsed(at:)` 推导时间 / 进度条 / 剩余时间（三者同一 elapsed）；`isPlaying=true` 且锚点正确时本地每秒自推进。
+
+## 修复（`MusicIsland/NowPlayingMonitor.swift`）
+
+- **每秒无条件轮询 MediaRemote**（`scheduleRemoteFetch` 不再受 `publicUsable` 限制），作为前后台一致的进度来源：`elapsed + rate × (now − timestamp)`；`rate > 0.01` 也用作播放状态的直接证据。
+- **连续性补间 / 冻结检测**：原始读数与上次相同（`rawRepeated`）且 `continuity - raw > 0.35` → 判为量化或冻结，改用连续性锚点推进、**不重置锚点**；持续 >1.5s 标记 `[冻结]`。
+- **播放状态三路佐证**：`MediaRemote rate > 0` 或 `rawTime` 在推进（`rawAdvanced`）或 `player.playbackState == playing/seeking`（`.stopped` 时用系统 `playbackState == .playing` 兜底）。
+- **来源优先级**：MediaRemote（fresh ≤3s 且标题匹配）→ `player.currentPlaybackTime`（未冻结、未补间）→ 连续性锚点（补间/冻结）→ `nowPlayingInfo` → 连续性锚点 → 起点兜底。
+- **诊断页 4 行**：`采用 <源> → Ns` / `player=… [冻结] · 状态=playing/paused · playing=1/0` / `info=… · rate=… · info推算=…` / `MediaRemote=… (rate=…) · 锚点续推=…`。
+- **实时判断口径**：第一行来源为 `MediaRemote`，或 `player` 后没有 `[冻结]`；且第二行 `playing=1` → 卡片按实时时间推进。若 `player…[冻结]` 且 `MediaRemote=无返回/不可用` 或 `playing=0`，卡片会停。
+
+## 关于「紧凑态左封面右波形」
+
+截图顶部灵动岛是**系统 Apple Music 的正在播放活动**（左专辑封面 + 右琥珀色波形是 Apple Music 原生样式），不是本 App 的活动。本 App 的 `IslandCompactLeading` 是「当前句步进窗口（左歌词）」、`IslandCompactTrailing` 是「26pt 封面（右）」，代码与设计一致。iOS 灵动岛同一时刻只展示一个 Live Activity，Apple Music 作为系统正在播放活动优先级高于第三方活动；本 App 的活动显示在锁屏卡片（截图已见）。无法通过公开 API 抢占系统正在播放的灵动岛位置。
