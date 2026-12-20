@@ -36,6 +36,8 @@ struct SettingsView: View {
                     .tint(AppPalette.accent)
                 Toggle("歌词翻译（译文副行）", isOn: $coordinator.translationEnabled)
                     .tint(AppPalette.accent)
+                Toggle("繁体歌词转简体", isOn: $coordinator.simplifiedEnabled)
+                    .tint(AppPalette.accent)
                 Button {
                     isCarModePresented = true
                 } label: {
@@ -49,14 +51,66 @@ struct SettingsView: View {
             }
 
             Section {
-                Text(coordinator.monitor.progressDiagnostic)
-                    .font(.system(size: 12, design: .monospaced))
-                    .foregroundColor(AppPalette.secondary)
-                    .textSelection(.enabled)
+                DisclosureGroup {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(coordinator.monitor.progressDiagnostic)
+                            .font(.system(size: 12, design: .monospaced))
+                            .foregroundColor(AppPalette.secondary)
+                            .textSelection(.enabled)
+                        Text("实时判断：① 第一行来源为 MediaRemote，或 player 后面没有[冻结]；② 第二行 playing=1。满足这两条，卡片就会按实时时间推进；若出现[冻结]/无返回且 playing=0，卡片会停在锚点。")
+                            .font(.system(size: 12))
+                            .foregroundColor(AppPalette.secondary)
+                    }
+                    .padding(.vertical, 4)
+                } label: {
+                    Label("播放进度诊断（开发者）", systemImage: "waveform.path.ecg")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(AppPalette.ink)
+                }
+            }
+
+            Section {
+                HStack {
+                    Text("当前偏移")
+                        .foregroundColor(AppPalette.ink)
+                    Spacer()
+                    Text(String(format: "%+.1fs", coordinator.lyricOffset))
+                        .font(.system(size: 13, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundColor(AppPalette.accent)
+                }
+                HStack(spacing: 10) {
+                    Button {
+                        coordinator.adjustLyricOffset(by: -0.5)
+                    } label: {
+                        Label("延后 0.5s", systemImage: "minus.circle.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(AppPalette.accent)
+                    .disabled(!hasSnapshot)
+                    Button("归零") {
+                        coordinator.resetLyricOffset()
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .buttonStyle(.bordered)
+                    .disabled(!hasSnapshot || coordinator.lyricOffset == 0)
+                    Button {
+                        coordinator.adjustLyricOffset(by: 0.5)
+                    } label: {
+                        Label("提前 0.5s", systemImage: "plus.circle.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(AppPalette.accent)
+                    .disabled(!hasSnapshot)
+                }
             } header: {
-                Text("播放进度诊断")
+                Text("歌词偏移校准（按歌曲记住）")
             } footer: {
-                Text("实时判断：① 第一行来源为 MediaRemote，或 player 后面没有[冻结]；② 第二行 playing=1。满足这两条，卡片就会按实时时间推进；若出现[冻结]/无返回且 playing=0，卡片会停在锚点。")
+                Text("正偏移 = 歌词提前出现，负偏移 = 歌词延后；每首歌单独持久化，与播放进度锚点互不影响。")
                     .font(.system(size: 12))
                     .foregroundColor(AppPalette.secondary)
             }
@@ -124,7 +178,7 @@ struct SettingsView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(WhiteGlassBackdrop())
+        .background(WhiteGlassBackdrop(artworkData: coordinator.monitor.snapshot?.artworkData))
         .navigationTitle("设置")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarColorScheme(.light, for: .navigationBar)
@@ -248,7 +302,7 @@ struct SettingsView: View {
                     }
                 }
             }
-            .background(WhiteGlassBackdrop())
+            .background(WhiteGlassBackdrop(artworkData: coordinator.monitor.snapshot?.artworkData))
             .navigationTitle("搜索歌词")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
