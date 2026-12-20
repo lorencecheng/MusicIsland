@@ -1,4 +1,9 @@
-# MusicIsland（v1.4.1 · build 5 · 苹果白色玻璃）
+# MusicIsland（v1.6.0 · build 6 · 苹果白色玻璃）
+
+> **v1.6 完整体（build 6）追加**：④ **玻璃质感升级**：CI 切到 `macos-26`（Xcode 26 / iOS 26 SDK）；主界面铺全屏「当前专辑封面取色重度模糊光晕」背景（`WhiteGlassBackdrop(artworkData:)`），底部胶囊与信息卡使用原生 Liquid Glass（`.glassEffect(.regular.tint(...).interactive(), in:)`，iPhone iOS 27.3 生效）；旧系统回退 Material + 镜面高光 + 1px 渐变描边 + 内阴影；锁屏卡加封面取色 tint、顶部镜面高光、双层渐变折射描边。⑤ **App 图标 v2**：白玻璃 + 黑曜石灵动岛内 7 根声波柱 + 细蓝进度胶囊，无文字；由 `tools/generate_icon.py` 在 CI 现画。⑥ **偏移校准**：每首歌 ±0.5s（±5s 封顶）持久化（键 = 归一化 `歌名|歌手`），App 歌词区与设置页均可调，只改歌词偏移不改播放锚点；**繁简转换**开关默认开启（内置 4057 字轻量映射，App / 锁屏 / 灵动岛 / 车载一致）；⑦ **动效与触感**：歌词换行 spring 缩放/透明度过渡、`contentTransition(.numericText())`、进度条渐变柔光、`sensoryFeedback`、诊断折叠进 DisclosureGroup、无障碍标签。
+
+
+> **v1.6 修复（build 6，最高优先级，覆盖下文旧说明）**：① **后台进度冻结（P0）**：v1.5 真机显示前台 `currentPlaybackTime=209.2` 正确，但锁屏卡停在 `2:13`（Apple Music `3:05`）。原因是 App 切后台后 `currentPlaybackTime` 会冻在最后一次前台读数，而旧冻结检测用的连续性锚点又被冻结值每 0.5s 覆盖、MediaRemote 只在公开源不可用时才查。现在：原始读数不变但墙钟在走 → 用连续性锚点补间、绝不拿冻结值重锚；MediaRemote 无论公开源是否可用都每秒轮询一次（后台进度与播放/暂停状态的权威源）；`isPlaying` 综合 MediaRemote rate、原始读数是否推进、`playbackState`；诊断页显示 `[冻结]`、`状态=`、`playing=`、`MR=`。② **歌词多源聚合**：LRCLIB（繁简折叠 + 清洗版本后缀 + 多查询变体 + 分档时长容差 + 统一打分）→ 网易云音乐（含 `tlyric` 译文）→ QQ 音乐 → 酷狗（仅 LRC，KRC 跳过），均静默降级；`tools` 实测常见 90 首华语歌 LRCLIB 命中率由 76/90 提升到 85/90，未中由网易云补齐。③ **手动兜底**：设置页「搜索歌词（多源）」可改歌名/歌手搜候选（来源/时长/首句预览），点选即按歌名+歌手持久化绑定、自动匹配不再覆盖；新增「从文件导入 .lrc」；无歌词时锁屏/灵动岛显示歌名+「暂无歌词」，App 内给出搜索/导入/粘贴引导。详见 `docs/PROGRESS-SYNC-FIX.md` §v1.6 与 `docs/LYRICS-MULTISOURCE.md`。
 
 > **v1.5 修复（build 5，覆盖下文 v1.4 / v1.3 段落）**：真机回归修复两项——① **进度不同步（P0）**：`MPMusicPlayerController.currentPlaybackTime` 在 iOS 26/27 返回 0，`NowPlayingMonitor` 改为四源进度解析（player → MediaRemote 弱链接 → nowPlayingInfo → 持久化的连续性锚点），锁屏 / 灵动岛 / 主界面 / 车载共用同一 `anchorElapsed + anchorDate`；刷新键先取最新快照再重锚。② **锁屏封面占位（P1）**：4KB 守卫调为 3800B 且优先保内嵌封面（多档候选图），封面来源四路兜底（nowPlayingItem → nowPlayingInfo → MediaRemote → iTunes Search）。设置页新增「播放进度诊断」。详见 `docs/PROGRESS-SYNC-FIX.md`，本机算法模拟 `python3 tools/simulate_sync.py`。
 
