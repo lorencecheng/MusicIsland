@@ -658,7 +658,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
 				CODE_SIGN_ENTITLEMENTS = "MusicIsland/MusicIsland.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "5";
+				CURRENT_PROJECT_VERSION = "6";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIsland/Info.plist";
@@ -666,7 +666,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = "1.4.1";
+				MARKETING_VERSION = "1.6.0";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.lorence.musicisland";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = "5.0";
@@ -682,7 +682,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
 				CODE_SIGN_ENTITLEMENTS = "MusicIsland/MusicIsland.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "5";
+				CURRENT_PROJECT_VERSION = "6";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIsland/Info.plist";
@@ -690,7 +690,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = "1.4.1";
+				MARKETING_VERSION = "1.6.0";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.lorence.musicisland";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = "5.0";
@@ -705,7 +705,7 @@
 				APPLICATION_EXTENSION_API_ONLY = "YES";
 				CODE_SIGN_ENTITLEMENTS = "MusicIslandLiveActivity/MusicIslandLiveActivity.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "5";
+				CURRENT_PROJECT_VERSION = "6";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIslandLiveActivity/Info.plist";
@@ -713,7 +713,7 @@
 					"$(inherited)",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = "1.4.1";
+				MARKETING_VERSION = "1.6.0";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.lorence.musicisland.LiveActivity";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = "YES";
@@ -729,7 +729,7 @@
 				APPLICATION_EXTENSION_API_ONLY = "YES";
 				CODE_SIGN_ENTITLEMENTS = "MusicIslandLiveActivity/MusicIslandLiveActivity.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "5";
+				CURRENT_PROJECT_VERSION = "6";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIslandLiveActivity/Info.plist";
@@ -737,7 +737,7 @@
 					"$(inherited)",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = "1.4.1";
+				MARKETING_VERSION = "1.6.0";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.lorence.musicisland.LiveActivity";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = "YES";
