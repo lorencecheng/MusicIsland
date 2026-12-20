@@ -2,6 +2,12 @@
 
 # MusicIsland · 工程规格书（丞相下发版 v1.0）
 
+> **v1.6 修订（build 6，最高优先级，覆盖下文全部版本描述）**：① 后台进度：`NowPlayingMonitor` 以 MediaRemote 每秒轮询为主（前后台一致），原始 `currentPlaybackTime` 不变时用连续性锚点补间而不重锚；`isPlaying` 综合 remote rate / 原始推进 / playbackState；诊断页 4 行显示来源、冻结标志、状态、playing、MR、锚点。② 歌词来源扩展为 LRCLIB → 网易云（含 tlyric 译文）→ QQ 音乐 → 酷狗（LRC）；匹配统一做繁简折叠、去版本后缀、多查询变体与分档时长容差（≤3s 强信号，放宽至 ≤15s）。③ 设置页「搜索歌词（多源）」候选列表点选后绑定到当前歌曲并持久化（歌名+歌手）；支持 .lrc 文件导入；无歌词空态显示歌名+「暂无歌词」。
+
+>
+> **v1.6 完整体补充（build 6）**：④ 白玻璃升级：全屏封面取色模糊光晕背景；`musicIslandGlass` 封装 iOS 26 原生 Liquid Glass（`glassEffect(.regular.tint(...).interactive())`）并在旧系统回退 Material 高光描边；锁屏 `ThemeSurface` 增加封面色 tint、顶部镜面高光、双层折射描边；CI 使用 `macos-26`。⑤ App 图标 v2（无文字、灵动岛声波 + 蓝色进度）。⑥ `SyncedLyrics.offset` 叠加每首歌持久化偏移（±0.5s/次，±5s 封顶），`index(at:)` 与窗口构建共用，不改 `anchorElapsed/anchorDate`；`simplifiedEnabled` 默认开启，`ChineseScriptConverter` 轻量繁→简映射在 Coordinator 输出层统一应用，确保四端一致。⑦ 主界面歌词弹簧过渡、进度条柔光、`sensoryFeedback`；设置页诊断折叠为 DisclosureGroup。
+>
+
 > **v1.5 修订（build 5，最高优先级，覆盖下文全部版本描述）**：① 进度不同步修复：`NowPlayingMonitor` 四源解析（`currentPlaybackTime` → 私有 MediaRemote 弱链接 → `MPNowPlayingInfoCenter.nowPlayingInfo` → 持久化连续性锚点），同一份 `TrackSnapshot(elapsed, capturedAt)` 驱动 App 内 / 锁屏卡 / 灵动岛展开 / 紧凑 / 车载；刷新键先 `refreshNow()` 再重载重锚。② 锁屏封面修复：ContentState 预算 3800B、优先保内嵌封面（`ArtworkStore.inlineThumbnailCandidates` 多档候选），封面四路兜底（nowPlayingItem → nowPlayingInfo → MediaRemote → iTunes Search）。见 `docs/PROGRESS-SYNC-FIX.md`。
 
 
