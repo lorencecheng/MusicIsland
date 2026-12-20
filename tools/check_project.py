@@ -519,7 +519,7 @@ def main():
     if os.path.exists(preview_html):
         h = open(preview_html, encoding="utf-8").read()
         themes = re.findall(r'data-theme="([a-z]+)"', h)
-        if sorted(set(themes)) == ["cine", "glass"] and not re.search(r'data-theme="(felt|mono)"', h):
+        if sorted(set(themes)) == ["cine", "glass"] and not re.search(r"data-theme=\"(felt|mono)\"", h):
             ok("(i) preview.html 仅含 cine / glass 两套主题块")
         else:
             fail("(i) preview.html 主题块异常：%s" % sorted(set(themes)))
