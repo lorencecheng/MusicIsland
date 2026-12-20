@@ -1,3 +1,10 @@
+# MusicIsland（v1.4 · 苹果白色玻璃）
+
+> **v1.4 当前裁决（覆盖下文 v1.3 段落）**：全 App 只保留唯一主题「苹果白色玻璃」（`whiteGlass`，明亮通透的 Liquid Glass；玻璃仅用于底部浮动胶囊栏与锁屏卡片，主体内容落在浅色光晕底上）。`cine` 胶片沙龙 / `glass` 液态玻璃 / 更早的 `felt`、`mono` 全部下线，旧偏好值安全回退到 `whiteGlass`。App 新增 1024×1024 图标（`tools/generate_icon.py` 纯 Python 生成，CI 打包前现画）。
+> 灵动岛：长按展开为「上句淡 / 当前句亮 / 下句淡 + 三键播放控制（Button(intent:) + LiveActivityIntent）」；紧凑态「左：当前句步进窗口 + 右：封面」；极简态「封面圆片 + 进度环」。锁屏卡：三行歌词 + 进度 + 刷新键（重载歌词并重锚）。
+> 功能修复：歌词不同步（windowIndex 以距锚点秒数比较 + 48 行窗口 + push 用最新快照外推锚点）、锁屏/岛内不显示歌词（空行跳过 + 窗口首行=当前行-1）、三处进度一致（TrackSnapshot.capturedAt / playbackElapsed）、锁屏封面（ContentState 内嵌 artworkData）。build 3。
+> 下文「两套视觉风格（v1.3）」等旧描述仅作历史记录。
+
 # MusicIsland（v1.3）
 
 读取 Apple Music 当前播放的歌曲，自动从 LRCLIB 匹配逐行歌词，并以 Live Activity（灵动岛 + 锁屏）常驻展示单行滚动的当前句。
