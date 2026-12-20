@@ -29,7 +29,7 @@ struct LockScreenLyricsView: View {
     /// v1.7 深色模式优雅降级：深色系统/深壁纸下切换为深底白字玻璃，对比度同标准。
     private var isDark: Bool { colorScheme == .dark }
     private var inkPrimary: Color { isDark ? .white : IslandColors.ink }
-    private var inkSecondary: Color { isDark ? Color.white.opacity(0.62) : IslandColors.inkSecondary }
+    private var inkSecondary: Color { isDark ? Color.white.opacity(0.72) : IslandColors.inkSecondary }
 
     var body: some View {
         let now = currentDateOverride ?? Date()
