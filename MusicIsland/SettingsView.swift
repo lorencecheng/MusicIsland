@@ -18,6 +18,8 @@ struct SettingsView: View {
     @State private var isCarModePresented = false
     @State private var isSearchPresented = false
     @State private var isFileImporterPresented = false
+    @State private var isClearCacheConfirmPresented = false
+    @State private var isOnboardingPresented = false
     @State private var pasteText = ""
     @State private var searchTitle = ""
     @State private var searchArtist = ""
@@ -42,6 +44,11 @@ struct SettingsView: View {
                     isCarModePresented = true
                 } label: {
                     SettingsRowLabel(title: "车载模式（横屏大字）", symbol: "car.fill")
+                }
+                Button {
+                    isOnboardingPresented = true
+                } label: {
+                    SettingsRowLabel(title: "使用引导与权限说明", symbol: "questionmark.circle")
                 }
                 Text("实验性：保活用于后台持续同步歌词，App Store 审核存在风险。")
                     .font(.system(size: 12))
@@ -163,9 +170,21 @@ struct SettingsView: View {
                 }
 
                 Button(role: .destructive) {
-                    coordinator.clearCache()
+                    isClearCacheConfirmPresented = true
                 } label: {
                     SettingsRowLabel(title: "清空歌词缓存", symbol: "trash", destructive: true)
+                }
+                .confirmationDialog(
+                    "清空全部歌词缓存？",
+                    isPresented: $isClearCacheConfirmPresented,
+                    titleVisibility: .visible
+                ) {
+                    Button("清空 \(coordinator.cachedSongCount) 首缓存", role: .destructive) {
+                        coordinator.clearCache()
+                    }
+                    Button("取消", role: .cancel) {}
+                } message: {
+                    Text("已匹配与手动绑定的歌词都会删除，下次播放需要重新匹配。")
                 }
             } header: {
                 Text("歌词匹配")
@@ -209,6 +228,9 @@ struct SettingsView: View {
         }
         .fullScreenCover(isPresented: $isCarModePresented) {
             CarModeView(coordinator: coordinator)
+        }
+        .sheet(isPresented: $isOnboardingPresented) {
+            OnboardingView()
         }
     }
 
