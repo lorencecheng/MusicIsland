@@ -153,21 +153,54 @@ final class LRCLIBClient: LyricsProvider, Sendable {
         let synced = entries.filter { $0.syncedLyrics != nil && !($0.syncedLyrics?.isEmpty ?? true) }
         guard !synced.isEmpty else { throw LyricsError.notFound }
 
-        // 规则 2：标题归一化后相等者优先；归一化全都对不上时，再退回全部候选按时长挑。
+        // 规则 2：标题归一化后相等者优先；再优先歌手也对得上的候选（避免同名翻唱 / 合辑版）。
+        // 归一化后标题全都对不上时，才退回全部候选按时长挑。
         let normalizedTitle = TrackSnapshot.normalize(query.title)
+        let normalizedArtist = TrackSnapshot.normalize(query.artist)
         let titled = synced.filter { TrackSnapshot.normalize($0.trackName ?? "") == normalizedTitle }
-        let pool = titled.isEmpty ? synced : titled
+        let artistMatched = titled.filter { entry in
+            guard !normalizedArtist.isEmpty else { return false }
+            let a = TrackSnapshot.normalize(entry.artistName ?? "")
+            return a == normalizedArtist || a.contains(normalizedArtist) || normalizedArtist.contains(a)
+        }
+        let pool = !artistMatched.isEmpty ? artistMatched : (titled.isEmpty ? synced : titled)
 
-        // 规则 3：时长差 ≤3s，多条时取差值最小者。
+        // 规则 3：时长差 ≤3s，多条时取差值最小者；逐候选做时间轴合理性校验，
+        // 宁可判未匹配也不拿错位的时间轴去配歌。
         let scored = pool.compactMap { entry -> (LRCEntry, Double)? in
             guard let duration = entry.duration else { return nil }
             return (entry, abs(duration - query.duration))
         }.sorted { $0.1 < $1.1 }
 
-        guard let best = scored.first, best.1 <= 3 else {
+        guard scored.first.map({ $0.1 <= 3 }) == true else {
             throw LyricsError.notFound
         }
-        return assemble(entry: best.0, query: query)
+        for (entry, diff) in scored where diff <= 3 {
+            if let valid = syncedCandidate(from: entry, query: query) {
+                return valid
+            }
+        }
+        throw LyricsError.notFound
+    }
+
+    /// 时间轴合理性校验（v1.4）：
+    /// - 至少 3 行、按时间升序、末行晚于首行；
+    /// - 已知时长时：首行不晚于时长的 85%，末行不超出时长 3 秒。
+    /// 明显越界说明是别的版本 / 别的时长的时间轴，直接判无效。
+    private func syncedCandidate(from entry: LRCEntry, query: LyricsQuery) -> SyncedLyrics? {
+        guard entry.instrumental != true,
+              let raw = entry.syncedLyrics, !raw.isEmpty else { return nil }
+        let parsed = LRCParser.parse(raw)
+        guard parsed.isSynced, parsed.lines.count >= 3 else { return nil }
+        guard let first = parsed.lines.first?.time, let last = parsed.lines.last?.time, last > first else { return nil }
+        if query.duration > 0 {
+            guard first >= 0, first <= query.duration * 0.85, last <= query.duration + 3 else { return nil }
+        }
+        var lyrics = parsed
+        lyrics.source = .lrclib
+        lyrics.title = entry.trackName ?? query.title
+        lyrics.artist = entry.artistName ?? query.artist
+        return lyrics
     }
 
     /// 带 8s 超时与一次退避重试的底层请求；404 不重试，直接抛 notFound。
@@ -215,11 +248,28 @@ final class LRCLIBClient: LyricsProvider, Sendable {
         }
 
         if let synced = entry.syncedLyrics, !synced.isEmpty {
-            var lyrics = LRCParser.parse(synced)
-            lyrics.source = .lrclib
-            lyrics.title = title
-            lyrics.artist = artist
-            return lyrics
+            if let validated = syncedCandidate(from: entry, query: query) {
+                return validated
+            }
+            // 时间轴与歌曲时长明显不符：退到纯文本（可读但不跟随），不显示错位歌词。
+            if let plain = entry.plainLyrics, !plain.isEmpty {
+                return SyncedLyrics(
+                    lines: [],
+                    isSynced: false,
+                    plainText: plain,
+                    source: .lrclib,
+                    title: title,
+                    artist: artist
+                )
+            }
+            return SyncedLyrics(
+                lines: [],
+                isSynced: false,
+                plainText: "未匹配到时间轴可靠的歌词",
+                source: .lrclib,
+                title: title,
+                artist: artist
+            )
         }
 
         if let plain = entry.plainLyrics, !plain.isEmpty {
