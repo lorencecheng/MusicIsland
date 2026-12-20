@@ -5,19 +5,23 @@
 //  读取系统 Apple Music / 音乐 App 的当前播放信息。
 //
 //  v1.5 P0 修复：`MPMusicPlayerController.systemMusicPlayer.currentPlaybackTime`
-//  在 iOS 26/27 上可能恒返回 0（真机实测：Apple Music 0:35，卡片始终从 0:00 起算，
-//  锁屏 / 灵动岛 / 主界面三处同时慢 35 秒）。现在改为「多源进度解析」：
-//    1) currentPlaybackTime（公开 API，> 0.5s 且未冻结时最可信）；
-//    2) MPNowPlayingInfoCenter.nowPlayingInfo 的 ElapsedPlaybackTime + PlaybackRate
-//       （有 CurrentPlaybackDate 用它做基准；没有则用首次观测时间做基线外推）；
-//    3) 系统私有 MediaRemote 的 NowPlayingInfo（弱链接 dlopen，失败静默跳过）；
-//    4) 连续性锚点（同一首歌上一次可信读数 + 墙钟外推，持久化到 UserDefaults，
-//       App 重启 / 后台挂起恢复后也不会把进度重置为 0）。
-//  四路读数统一折算到「此刻」的秒数，再写入 TrackSnapshot.elapsed + capturedAt，
-//  下游 LyricsCoordinator / 锁屏卡片 / 灵动岛 / 主界面 / 车载模式共用同一份快照。
+//  在 iOS 26/27 上可能返回 0 或停在上一次读数。现在改为「多源进度解析」：
+//    1) MediaRemote 系统正在播放信息（每秒主动轮询；elapsed + rate × (now - timestamp)）；
+//    2) currentPlaybackTime（公开 API，> 0.5s 且未冻结时可用）；
+//    3) MPNowPlayingInfoCenter.nowPlayingInfo 的 ElapsedPlaybackTime + PlaybackRate；
+//    4) 连续性锚点（同一首歌上一次可信读数 + 墙钟外推，持久化到 UserDefaults）。
 //
-//  封面同理做多源兜底：nowPlayingItem.artwork → nowPlayingInfo 的 Artwork →
-//  MediaRemote ArtworkData → iTunes Search API（按歌名歌手查 300px 封面）。
+//  v1.6 真机反馈修复：App 在后台 / 锁屏时 currentPlaybackTime 会「冻」在最后一次前台读数
+//  （截图：Apple Music 3:05，卡片停在 2:13 不动）。旧实现只在前台读得到 player 值，且冻结检测
+//  依赖的连续性锚点会被冻结值自己覆盖，永远追不上；MediaRemote 又因为 player 有值而从不轮询。
+//  现在改为：
+//    · 每次 tick 都对比原始读数是否变化；读数不变但墙钟在走 → 用连续性锚点补间，绝不拿冻结值重锚；
+//    · MediaRemote 无论公开源是否可用，都每秒查询一次，作为后台进度与播放/暂停状态的权威来源；
+//    · 播放状态综合 MediaRemote rate、原始读数是否在推进、player.playbackState 判断；
+//    · 设置页「播放进度诊断」显示当前采用来源、是否冻结、MediaRemote 是否可用。
+//
+//  封面：nowPlayingItem.artwork → nowPlayingInfo 的 Artwork → MediaRemote ArtworkData
+//  → iTunes Search API（按歌名歌手查 300px 封面）。
 //
 
 import Foundation
@@ -56,8 +60,12 @@ final class NowPlayingMonitor {
     private static let anchorDefaultsKey = "musicisland.positionAnchor.v2"
     private var lastAnchor: PositionAnchor?
     private var lastPersistAt: Date = .distantPast
-    /// 上一次读到的 currentPlaybackTime 原始值；连续两次相同且明显落后于连续性锚点时判定为「冻结」。
+    /// 上一次读到的 currentPlaybackTime 原始值。
     private var previousRawPlayerTime: TimeInterval?
+    /// 原始 currentPlaybackTime 最近一次真正发生变化的时刻。
+    private var lastRawChangeAt: Date = .distantPast
+    /// 最近一次 MediaRemote 查询备注（诊断用）。
+    private var remoteFetchNote: String = "等待"
     /// nowPlayingInfo 基线：同一首歌、同一原始 elapsed 时用首次观测时间外推。
     private var infoBaseline: (trackKey: String, value: Double, rate: Double, observedAt: Date)?
 
@@ -67,6 +75,7 @@ final class NowPlayingMonitor {
         var title: String
         var elapsed: Double
         var rate: Double
+        var duration: Double?
         var timestamp: Date?
         var receivedAt: Date
         var artworkData: Data?
@@ -157,6 +166,8 @@ final class NowPlayingMonitor {
 
         guard let item = player.nowPlayingItem else {
             snapshot = nil
+            scheduleRemoteFetch(now: now)
+            progressDiagnostic = "等待播放（player 无曲目；MediaRemote=\(remoteStatusText(now: now))）"
             return
         }
 
@@ -171,14 +182,6 @@ final class NowPlayingMonitor {
 
         let musicState = player.playbackState
         let infoPlaybackState = MPNowPlayingInfoCenter.default().playbackState
-        let isPlaying: Bool
-        if musicState == .playing || musicState == .seekingForward || musicState == .seekingBackward {
-            isPlaying = true
-        } else if musicState == .stopped && infoPlaybackState == .playing {
-            isPlaying = true
-        } else {
-            isPlaying = false
-        }
 
         let trackKey = TrackSnapshot(
             title: title,
@@ -189,13 +192,49 @@ final class NowPlayingMonitor {
 
         // ── 各路原始读数 ──────────────────────────────────────────────
         let rawPlayerTime = player.currentPlaybackTime
-        let playerTime: Double? = (rawPlayerTime.isFinite && rawPlayerTime > 0) ? rawPlayerTime : nil
+        let rawTime = rawPlayerTime.isFinite ? rawPlayerTime : 0
+
+        let rawChanged: Bool = {
+            guard let prev = previousRawPlayerTime else { return true }
+            return abs(prev - rawTime) >= 0.05
+        }()
+        if rawChanged && rawTime > 0.5 { lastRawChangeAt = now }
+        let rawRepeated: Bool = {
+            guard let prev = previousRawPlayerTime else { return false }
+            return abs(prev - rawTime) < 0.05
+        }()
+        let rawAdvanced: Bool = {
+            guard let prev = previousRawPlayerTime, prev > 0.5, rawTime > 0.5 else { return false }
+            return rawTime - prev > 0.15
+        }()
 
         let infoElapsed = number(info?[MPNowPlayingInfoPropertyElapsedPlaybackTime])
         let infoProgress = number(info?[MPNowPlayingInfoPropertyPlaybackProgress])
         let infoRate = number(info?[MPNowPlayingInfoPropertyPlaybackRate])
             ?? number(info?[MPNowPlayingInfoPropertyDefaultPlaybackRate])
         let infoRefDate = dateValue(info?["MPNowPlayingInfoPropertyCurrentPlaybackDate"])
+
+        // ── MediaRemote 样本状态 ────────────────────────────────────
+        let remoteFresh = remoteSample.map { now.timeIntervalSince($0.receivedAt) <= 3.0 } ?? false
+        let remoteTitleMatch: Bool = {
+            guard let s = remoteSample else { return false }
+            return !s.title.isEmpty && matchesTitle(s.title, title)
+        }()
+        let remoteUsable = remoteFresh && remoteTitleMatch
+        let remoteRate = remoteSample?.rate ?? 0
+        let remoteDerived = resolveRemoteDerived(title: title, now: now)
+
+        // ── 播放状态 ────────────────────────────────────────────────
+        // 三路佐证，任一为真即认为在播放：
+        // ① MediaRemote 的 rate > 0（系统正在播放状态的直接读数，后台也有效）；
+        // ② 原始 currentPlaybackTime 在推进（哪怕 playbackState 说谎）；
+        // ③ player.playbackState == .playing / seeking（.stopped 时用系统 now playing 状态兜底）。
+        let stateSaysPlaying = musicState == .playing
+            || musicState == .seekingForward
+            || musicState == .seekingBackward
+        let infoFallbackPlaying = musicState == .stopped && infoPlaybackState == .playing
+        let remoteSaysPlaying = remoteUsable && remoteRate > 0.01
+        let isPlaying = remoteSaysPlaying || rawAdvanced || stateSaysPlaying || infoFallbackPlaying
 
         let infoDerived = resolveInfoDerived(
             elapsed: infoElapsed,
@@ -208,49 +247,53 @@ final class NowPlayingMonitor {
             now: now
         )
 
-        let remoteDerived = resolveRemoteDerived(title: title, now: now, duration: duration)
-
         let continuity: Double? = {
             guard let anchor = lastAnchor, anchor.trackKey == trackKey else { return nil }
             let delta = anchor.isPlaying ? max(0, now.timeIntervalSince(anchor.capturedAt)) : 0
             return anchor.elapsed + delta
         }()
 
-        // ── 选择读数 ────────────────────────────────────────────────
-        // 「冻结」判定：currentPlaybackTime 连续两次读数完全相同，但连续性锚点已经领先 > 2.5s。
-        let rawIsPlayingFrozen: Bool = {
-            guard let playerTime, isPlaying, let previousRawPlayerTime else { return false }
-            guard abs(previousRawPlayerTime - playerTime) < 0.01 else { return false }
-            guard let continuity else { return false }
-            return continuity - playerTime > 2.5
+        // 「冻结」：原始读数与上次完全相同，但墙钟已走过 >1.5s（后台时 currentPlaybackTime 会停住）。
+        let rawFrozen: Bool = {
+            guard isPlaying, rawTime > 0.5, rawRepeated else { return false }
+            return now.timeIntervalSince(lastRawChangeAt) > 1.5
+        }()
+        // 「补间」：原始读数暂时没变（正常量化 0.5~1s，或后台冻结），但连续性锚点已在往前走 → 用锚点推进，不重置。
+        let rawInterleave: Bool = {
+            guard isPlaying, rawTime > 0.5, rawRepeated, let c = continuity else { return false }
+            return c - rawTime > 0.35
         }()
 
+        // ── 选择读数 ────────────────────────────────────────────────
+        // 优先级：MediaRemote（系统权威，前后台一致）→ player（未冻结/未补间）→ 连续性锚点（冻结时继续走）
+        // → nowPlayingInfo → 连续性锚点 → 起点兜底。
         var elapsed: Double
         var source: String
 
-        // 优先级：player（未被 0/冻结）→ MediaRemote → nowPlayingInfo → 连续性锚点。
-        // MediaRemote 排在 nowPlayingInfo 前面：后者的字典在别的 App 场景下可能是陈旧的静态基准
-        // （elapsed=0 + rate=1），外推后会从 0 慢慢爬；MediaRemote 带系统时间戳，更接近真实进度。
-        if let playerTime, playerTime > 0.5, !rawIsPlayingFrozen, isPlausible(playerTime, duration: duration) {
-            elapsed = playerTime
-            source = "player.currentPlaybackTime"
-        } else if let remoteDerived, remoteDerived > 0.5, isPlausible(remoteDerived, duration: duration) {
-            elapsed = remoteDerived
+        if remoteUsable, let rd = remoteDerived, rd > 0.5, isPlausible(rd, duration: duration) {
+            elapsed = rd
             source = "MediaRemote"
-        } else if let infoDerived, infoDerived > 0.5, isPlausible(infoDerived, duration: duration) {
-            elapsed = infoDerived
+        } else if rawTime > 0.5, isPlausible(rawTime, duration: duration), !rawFrozen, !rawInterleave {
+            elapsed = rawTime
+            source = "player.currentPlaybackTime"
+        } else if let c = continuity, isPlaying, rawFrozen || rawInterleave,
+                  c > 0.5, isPlausible(c, duration: duration) {
+            elapsed = c
+            source = rawFrozen ? "连续性锚点(player冻结)" : "连续性锚点(补间)"
+        } else if let id = infoDerived, id > 0.5, isPlausible(id, duration: duration) {
+            elapsed = id
             source = "nowPlayingInfo"
-        } else if let continuity, continuity > 0.5, isPlausible(continuity, duration: duration) {
-            elapsed = continuity
+        } else if let c = continuity, c > 0.5, isPlausible(c, duration: duration) {
+            elapsed = c
             source = "连续性锚点"
-        } else if let playerTime, isPlausible(playerTime, duration: duration) {
-            elapsed = playerTime
+        } else if rawTime > 0.5, isPlausible(rawTime, duration: duration) {
+            elapsed = rawTime
             source = "player.currentPlaybackTime(起点)"
-        } else if let infoDerived, isPlausible(infoDerived, duration: duration) {
-            elapsed = infoDerived
+        } else if let id = infoDerived, isPlausible(id, duration: duration) {
+            elapsed = id
             source = "nowPlayingInfo(起点)"
-        } else if let remoteDerived, isPlausible(remoteDerived, duration: duration) {
-            elapsed = remoteDerived
+        } else if let rd = remoteDerived, isPlausible(rd, duration: duration) {
+            elapsed = rd
             source = "MediaRemote(起点)"
         } else {
             elapsed = 0
@@ -267,11 +310,9 @@ final class NowPlayingMonitor {
         lastAnchor = PositionAnchor(trackKey: trackKey, elapsed: elapsed, capturedAt: now, isPlaying: isPlaying)
         persistAnchorIfNeeded(now: now)
 
-        // 公开源不可用时，每秒异步问一次 MediaRemote（拿到后立刻再刷新一次并采用）。
-        let publicUsable = (playerTime.map { $0 > 0.5 } ?? false) || (infoDerived.map { $0 > 0.5 } ?? false)
-        if !publicUsable, !remoteFetchInFlight, now.timeIntervalSince(lastRemoteFetchAt) >= 1.0 {
-            requestRemoteSample(now: now)
-        }
+        // v1.6：无论公开源是否可用都每秒问一次 MediaRemote。
+        // 前台用它校验 player 读数，后台 player 冻结时靠它拿真实进度与播放/暂停状态。
+        scheduleRemoteFetch(now: now)
 
         // ── 封面多源兜底 ───────────────────────────────────────────
         keepOnlyArtwork(for: trackKey)
@@ -287,12 +328,18 @@ final class NowPlayingMonitor {
             source: source,
             elapsed: elapsed,
             rawPlayerTime: rawPlayerTime,
+            rawFrozen: rawFrozen,
+            musicState: musicState,
+            isPlaying: isPlaying,
             infoElapsed: infoElapsed,
             infoRate: infoRate,
             infoDerived: infoDerived,
+            infoTitleSeen: info?[MPMediaItemPropertyTitle] != nil,
             remoteDerived: remoteDerived,
-            continuity: continuity,
-            infoTitleSeen: info?[MPMediaItemPropertyTitle] != nil
+            remoteRate: remoteRate,
+            remoteFresh: remoteFresh,
+            remoteTitleMatch: remoteTitleMatch,
+            continuity: continuity
         )
 
         snapshot = TrackSnapshot(
@@ -354,8 +401,8 @@ final class NowPlayingMonitor {
         return base
     }
 
-    private func resolveRemoteDerived(title: String, now: Date, duration: TimeInterval) -> Double? {
-        guard let sample = remoteSample, matchesTitle(sample.title, title) else { return nil }
+    private func resolveRemoteDerived(title: String, now: Date) -> Double? {
+        guard let sample = remoteSample, !sample.title.isEmpty, matchesTitle(sample.title, title) else { return nil }
         let rate = sample.rate.isFinite ? max(0, sample.rate) : 0
         if let ts = sample.timestamp {
             let delta = now.timeIntervalSince(ts)
@@ -368,36 +415,85 @@ final class NowPlayingMonitor {
     }
 
     private func matchesTitle(_ remoteTitle: String, _ localTitle: String) -> Bool {
-        if remoteTitle.isEmpty || localTitle.isEmpty { return true }
-        return remoteTitle == localTitle
+        let a = TrackSnapshot.normalize(remoteTitle)
+        let b = TrackSnapshot.normalize(localTitle)
+        if a.isEmpty || b.isEmpty { return false }
+        return a == b || a.contains(b) || b.contains(a)
+    }
+
+    private func stateText(_ state: MPMusicPlaybackState) -> String {
+        switch state {
+        case .stopped: return "stopped"
+        case .playing: return "playing"
+        case .paused: return "paused"
+        case .interrupted: return "interrupted"
+        case .seekingForward: return "seekingF"
+        case .seekingBackward: return "seekingB"
+        @unknown default: return "unknown"
+        }
+    }
+
+    private func remoteStatusText(now: Date) -> String {
+        if !MediaRemoteProbe.shared.isAvailable { return "符号不可用" }
+        if remoteFetchInFlight { return "查询中" }
+        if let s = remoteSample {
+            return now.timeIntervalSince(s.receivedAt) <= 3.0 ? "ok" : "旧样本"
+        }
+        return "无返回(\(remoteFetchNote))"
     }
 
     private func makeDiagnostic(
         source: String,
         elapsed: Double,
         rawPlayerTime: Double,
+        rawFrozen: Bool,
+        musicState: MPMusicPlaybackState,
+        isPlaying: Bool,
         infoElapsed: Double?,
         infoRate: Double?,
         infoDerived: Double?,
+        infoTitleSeen: Bool,
         remoteDerived: Double?,
-        continuity: Double?,
-        infoTitleSeen: Bool
+        remoteRate: Double,
+        remoteFresh: Bool,
+        remoteTitleMatch: Bool,
+        continuity: Double?
     ) -> String {
         func f(_ v: Double?) -> String {
             guard let v, v.isFinite else { return "—" }
             return String(format: "%.1f", v)
         }
+        var lines: [String] = []
+        lines.append("采用 \(source) → \(f(elapsed))s")
+        lines.append("player=\(f(rawPlayerTime))\(rawFrozen ? "[冻结]" : "") · 状态=\(stateText(musicState)) · playing=\(isPlaying ? "1" : "0")")
         let infoPart = infoTitleSeen ? "info=\(f(infoElapsed))" : "info=空"
-        return [
-            "采用 \(source) → \(f(elapsed))s",
-            "player=\(f(rawPlayerTime)) · \(infoPart) · rate=\(f(infoRate))",
-            "info 推算=\(f(infoDerived)) · MediaRemote=\(f(remoteDerived)) · 锚点续推=\(f(continuity))"
-        ].joined(separator: "\n")
+        lines.append("\(infoPart) · rate=\(f(infoRate)) · info推算=\(f(infoDerived))")
+        let remoteText: String
+        if let remoteDerived, remoteTitleMatch {
+            remoteText = "\(f(remoteDerived))(rate=\(String(format: "%.2f", remoteRate))\(remoteFresh ? "" : ",旧"))"
+        } else if !MediaRemoteProbe.shared.isAvailable {
+            remoteText = "不可用(无符号)"
+        } else if remoteTitleMatch {
+            remoteText = "无推算"
+        } else if remoteFetchInFlight {
+            remoteText = "查询中"
+        } else if remoteSample != nil {
+            remoteText = "标题不符"
+        } else {
+            remoteText = "无返回"
+        }
+        lines.append("MediaRemote=\(remoteText) · 锚点续推=\(f(continuity))")
+        return lines.joined(separator: "\n")
     }
 
-    private func requestRemoteSample(now: Date) {
-        remoteFetchInFlight = true
+    private func scheduleRemoteFetch(now: Date) {
+        guard !remoteFetchInFlight, now.timeIntervalSince(lastRemoteFetchAt) >= 1.0 else { return }
         lastRemoteFetchAt = now
+        guard MediaRemoteProbe.shared.isAvailable else {
+            remoteFetchNote = "symbol-missing"
+            return
+        }
+        remoteFetchInFlight = true
         MediaRemoteProbe.shared.fetch { [weak self] sample in
             Task { @MainActor [weak self] in
                 guard let self else { return }
@@ -407,10 +503,14 @@ final class NowPlayingMonitor {
                         title: sample.title,
                         elapsed: sample.elapsed,
                         rate: sample.rate,
+                        duration: sample.duration,
                         timestamp: sample.timestamp,
                         receivedAt: Date(),
                         artworkData: sample.artworkData
                     )
+                    self.remoteFetchNote = "ok"
+                } else {
+                    self.remoteFetchNote = "nil"
                 }
                 self.refresh()
             }
@@ -532,9 +632,9 @@ final class NowPlayingMonitor {
     }
 }
 
-// MARK: - MediaRemote 弱链接兜底
+// MARK: - MediaRemote 读取（系统正在播放信息）
 
-/// 仅读取系统正在播放信息，用于在公开 API 拿不到进度时兜底。
+/// 仅读取系统正在播放信息，用于进度校验与后台兜底。
 /// dlopen / dlsym 任意一步失败都会静默跳过，不影响公开 API 路径。
 private final class MediaRemoteProbe {
 
@@ -542,6 +642,7 @@ private final class MediaRemoteProbe {
         var title: String
         var elapsed: Double
         var rate: Double
+        var duration: Double?
         var timestamp: Date?
         var artworkData: Data?
     }
@@ -551,6 +652,9 @@ private final class MediaRemoteProbe {
     private typealias GetNowPlayingInfoFn = @convention(c) (DispatchQueue, @escaping @Sendable ([String: Any]) -> Void) -> Void
 
     private let getInfo: GetNowPlayingInfoFn?
+
+    /// 符号是否可用：设置页诊断用来区分「MediaRemote 不可用」与「系统没返回」。
+    var isAvailable: Bool { getInfo != nil }
 
     private init() {
         guard let handle = dlopen("/System/Library/PrivateFrameworks/MediaRemote.framework/MediaRemote", RTLD_LAZY),
@@ -603,11 +707,22 @@ private final class MediaRemoteProbe {
         let title = (dict["kMRMediaRemoteNowPlayingInfoTitle"] as? String)
             ?? (dict[MPMediaItemPropertyTitle] as? String)
             ?? ""
+        let duration = number([
+            "kMRMediaRemoteNowPlayingInfoDuration",
+            MPMediaItemPropertyPlaybackDuration
+        ])
         let timestamp = date([
             "kMRMediaRemoteNowPlayingInfoTimestamp",
             "MPNowPlayingInfoPropertyCurrentPlaybackDate"
         ])
         let artworkData = dict["kMRMediaRemoteNowPlayingInfoArtworkData"] as? Data
-        return Sample(title: title, elapsed: elapsed, rate: rate, timestamp: timestamp, artworkData: artworkData)
+        return Sample(
+            title: title,
+            elapsed: elapsed,
+            rate: rate,
+            duration: duration,
+            timestamp: timestamp,
+            artworkData: artworkData
+        )
     }
 }
