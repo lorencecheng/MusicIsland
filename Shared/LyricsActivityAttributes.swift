@@ -41,6 +41,8 @@ public struct LyricsActivityAttributes: ActivityAttributes {
         public var firstLineIndex: Int
         /// 是否已匹配到逐行歌词（false 时展示占位/纯文本）
         public var hasSyncedLyrics: Bool
+        /// 当前句的译文（可选；App 内开启「歌词翻译」并译好后随状态下发，锁屏卡在原文下多显示一行）
+        public var translation: String?
 
         public init(
             title: String,
@@ -54,7 +56,8 @@ public struct LyricsActivityAttributes: ActivityAttributes {
             anchorDate: Date,
             window: [WindowLine],
             firstLineIndex: Int = 0,
-            hasSyncedLyrics: Bool = true
+            hasSyncedLyrics: Bool = true,
+            translation: String? = nil
         ) {
             self.title = title
             self.artist = artist
@@ -68,6 +71,7 @@ public struct LyricsActivityAttributes: ActivityAttributes {
             self.window = window
             self.firstLineIndex = firstLineIndex
             self.hasSyncedLyrics = hasSyncedLyrics
+            self.translation = translation
         }
 
         // MARK: 派生量（App / Widget 共用一个算法，避免两边算不一样）
