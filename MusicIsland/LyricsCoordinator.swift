@@ -51,8 +51,37 @@ final class LyricsCoordinator {
     /// 本地缓存的歌曲条数。
     var cachedSongCount: Int = 0
 
-    /// 当前选用的视觉风格，持久化在 App Group UserDefaults。
+    /// 当前选用的视觉风格（唯一主题 whiteGlass），持久化在 App Group UserDefaults。
     var theme: IslandTheme
+
+    /// 歌词翻译开关（App 内译文副行 + 锁屏可选译文行），持久化在 App Group UserDefaults（默认开启）。
+    var translationEnabled: Bool {
+        get {
+            if let stored = groupDefaults?.object(forKey: MusicIslandConfig.translationKey) as? Bool {
+                return stored
+            }
+            return true
+        }
+        set {
+            groupDefaults?.set(newValue, forKey: MusicIslandConfig.translationKey)
+            if isActive, let snapshot = monitor.snapshot, let lyrics {
+                Task { await push(snapshot: snapshot, lyrics: lyrics, now: Date()) }
+            }
+        }
+    }
+
+    /// 逐句译文缓存（key = 原文行）。由 RootView 的 Apple Translation 翻译任务写入。
+    var translations: [String: String] = [:]
+
+    /// 写入某一句的译文；若它正是当前句且活动进行中，立刻把译文随 ContentState 推到锁屏。
+    func setTranslation(_ translated: String, for original: String) {
+        guard !original.isEmpty, !translated.isEmpty, translations[original] != translated else { return }
+        translations[original] = translated
+        guard isActive, translationEnabled, let snapshot = monitor.snapshot, let lyrics else { return }
+        let elapsed = snapshot.playbackElapsed(at: Date())
+        guard currentLineText(lyrics: lyrics, elapsed: elapsed) == original else { return }
+        Task { await push(snapshot: snapshot, lyrics: lyrics, now: Date()) }
+    }
 
     /// 滚动模式开关：true = 像素滚动，false = 静态淡出兜底。
     var marqueeScrollEnabled: Bool {
@@ -253,7 +282,34 @@ final class LyricsCoordinator {
         if state.theme != theme {
             return true
         }
+        // 当前句译文与已下发的不一致（刚译好 / 关掉翻译）→ 推送一次
+        let currentLineText = currentLineText(lyrics: lyrics, elapsed: snapshot.playbackElapsed(at: now))
+        let wantedTranslation = translationEnabled ? translations[currentLineText] : nil
+        if state.translation != wantedTranslation {
+            return true
+        }
         return false
+    }
+
+    /// 给定进度对应的一句歌词原文（跳过空行：先回退、再向前找）。
+    private func currentLineText(lyrics: SyncedLyrics, elapsed: TimeInterval) -> String {
+        let lines = lyrics.lines
+        guard !lines.isEmpty else { return "" }
+        var index = lyrics.index(at: elapsed) ?? 0
+        func blank(_ i: Int) -> Bool {
+            lines[i].text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        if !blank(index) { return lines[index].text }
+        var back = index - 1
+        while back >= 0 {
+            if !blank(back) { return lines[back].text }
+            back -= 1
+        }
+        while index < lines.count {
+            if !blank(index) { return lines[index].text }
+            index += 1
+        }
+        return ""
     }
 
     private func push(
@@ -332,6 +388,8 @@ final class LyricsCoordinator {
             elapsed: elapsedAtAnchor,
             now: now
         )
+        let currentText = currentLineText(lyrics: lyrics, elapsed: elapsedAtAnchor)
+        let currentTranslation = translationEnabled ? translations[currentText] : nil
         var state = LyricsActivityAttributes.ContentState(
             title: snapshot.title,
             artist: snapshot.artist,
@@ -344,7 +402,8 @@ final class LyricsCoordinator {
             anchorDate: now,
             window: built.window,
             firstLineIndex: built.firstIndex,
-            hasSyncedLyrics: lyrics.isSynced && !lyrics.lines.isEmpty
+            hasSyncedLyrics: lyrics.isSynced && !lyrics.lines.isEmpty,
+            translation: currentTranslation
         )
         // ActivityKit 硬上限 4KB（编码后整包必须 < 4096 字节）：
         // 先丢内嵌封面（回退容器文件 / 占位），仍超限再从窗口尾部逐行收缩（至少保留当前行前后 3 行）。
