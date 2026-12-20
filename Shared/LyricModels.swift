@@ -34,6 +34,9 @@ public struct SyncedLyrics: Codable, Hashable, Sendable {
     /// 歌词来源，便于 UI 上标注。
     public enum Source: String, Codable, Hashable, Sendable {
         case lrclib      // 来自 LRCLIB 第三方曲库
+        case netease     // 来自网易云音乐公开歌词接口（LRCLIB 未收录时的兜底）
+        case qq          // 来自 QQ 音乐公开歌词接口（兜底）
+        case kugou       // 来自酷狗公开歌词接口（兜底）
         case manual      // 用户手动粘贴
         case placeholder // 未匹配到，展示占位文案
     }
@@ -49,6 +52,8 @@ public struct SyncedLyrics: Codable, Hashable, Sendable {
     public var source: Source
     public var title: String?
     public var artist: String?
+    /// 逐句译文（原文行 → 译文行），来自网易云 tlyric 等带译文的歌词源；可选。
+    public var translations: [String: String]?
 
     public init(
         lines: [LyricLine] = [],
@@ -57,7 +62,8 @@ public struct SyncedLyrics: Codable, Hashable, Sendable {
         plainText: String? = nil,
         source: Source = .lrclib,
         title: String? = nil,
-        artist: String? = nil
+        artist: String? = nil,
+        translations: [String: String]? = nil
     ) {
         self.lines = lines
         self.offset = offset
@@ -66,6 +72,7 @@ public struct SyncedLyrics: Codable, Hashable, Sendable {
         self.source = source
         self.title = title
         self.artist = artist
+        self.translations = translations
     }
 
     public var isEmpty: Bool { lines.isEmpty && (plainText?.isEmpty ?? true) }
