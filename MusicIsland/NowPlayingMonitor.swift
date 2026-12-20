@@ -111,7 +111,8 @@ final class NowPlayingMonitor {
             duration: item.playbackDuration,
             elapsed: player.currentPlaybackTime,
             isPlaying: player.playbackState == .playing,
-            artworkData: artworkData(from: item)
+            artworkData: artworkData(from: item),
+            capturedAt: Date()
         )
     }
 
