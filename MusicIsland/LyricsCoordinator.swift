@@ -68,16 +68,19 @@ final class LyricsCoordinator {
         set { keepAlive.isEnabled = newValue }
     }
 
+    /// 依赖注入：三个 @MainActor 类型不能写成默认参数表达式——
+    /// 默认参数在 Swift 里属于「非隔离上下文」，而 @MainActor 的 init 只能在主线程隔离域里调用。
+    /// 所以改为可选参数（默认 nil），在 @MainActor init 体内用 `??` 构造，效果与默认值相同。
     init(
         provider: LRCLIBClient = .shared,
-        monitor: NowPlayingMonitor = NowPlayingMonitor(),
-        activityController: LiveActivityController = LiveActivityController(),
-        keepAlive: BackgroundKeepAlive = BackgroundKeepAlive()
+        monitor: NowPlayingMonitor? = nil,
+        activityController: LiveActivityController? = nil,
+        keepAlive: BackgroundKeepAlive? = nil
     ) {
         self.provider = provider
-        self.monitor = monitor
-        self.activityController = activityController
-        self.keepAlive = keepAlive
+        self.monitor = monitor ?? NowPlayingMonitor()
+        self.activityController = activityController ?? LiveActivityController()
+        self.keepAlive = keepAlive ?? BackgroundKeepAlive()
         self.groupDefaults = UserDefaults(suiteName: MusicIslandConfig.appGroupID)
 
         // 旧版本可能存过已下线的风格 rawValue（felt / mono）：识别失败回退到默认胶片沙龙，
