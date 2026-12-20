@@ -27,8 +27,53 @@ enum AppPalette {
     static let accent = Color(red: 0.000, green: 0.443, blue: 0.925)
 }
 
-/// 浅色光晕底：左上角从专辑封面借来的暖光 + 右下角系统冷光 + 竖向白→雾蓝渐变。
+/// 专辑封面取色：把封面平均色映射为两组光晕色，供背景与玻璃 tint 使用。
+enum ArtworkPalette {
+    static let warm = Color(red: 1.0, green: 0.81, blue: 0.53)
+    static let cool = Color(red: 0.53, green: 0.71, blue: 1.0)
+
+    static func tints(from data: Data?) -> (Color, Color) {
+        guard let data, let image = UIImage(data: data), let cg = image.cgImage else {
+            return (warm, cool)
+        }
+        let avg = averageColor(cg)
+        let primary = Color(
+            red: min(1.0, avg.0 * 1.10 + 0.04),
+            green: min(1.0, avg.1 * 1.08 + 0.03),
+            blue: min(1.0, avg.2 * 1.08 + 0.04)
+        )
+        let secondary = Color(
+            red: max(0.0, min(1.0, 0.85 - avg.0 * 0.55)),
+            green: max(0.0, min(1.0, 0.55 + avg.1 * 0.28)),
+            blue: max(0.0, min(1.0, 0.72 + avg.2 * 0.25))
+        )
+        return (primary, secondary)
+    }
+
+    private static func averageColor(_ cg: CGImage) -> (Double, Double, Double) {
+        var pixel = [UInt8](repeating: 0, count: 4)
+        guard let ctx = CGContext(
+            data: &pixel,
+            width: 1,
+            height: 1,
+            bitsPerComponent: 8,
+            bytesPerRow: 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return (1.0, 0.82, 0.6) }
+        ctx.interpolationQuality = .medium
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return (Double(pixel[0]) / 255.0, Double(pixel[1]) / 255.0, Double(pixel[2]) / 255.0)
+    }
+}
+
+/// 浅色光晕底：全屏重度模糊的当前专辑封面取色光晕 + 暖冷双光 + 白→雾蓝渐变。
+/// 白玻璃控件浮在它上面，才有「背后有东西」的真实通透感。
 struct WhiteGlassBackdrop: View {
+    var artworkData: Data? = nil
+
+    private var tints: (Color, Color) { ArtworkPalette.tints(from: artworkData) }
+
     var body: some View {
         ZStack {
             LinearGradient(
@@ -40,20 +85,99 @@ struct WhiteGlassBackdrop: View {
                 startPoint: .top,
                 endPoint: .bottom
             )
+            if let artworkData, let image = UIImage(data: artworkData) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
+                    .blur(radius: 92, opaque: true)
+                    .saturation(1.55)
+                    .opacity(0.46)
+                    .scaleEffect(1.18)
+            }
             RadialGradient(
-                colors: [Color(red: 1.0, green: 0.81, blue: 0.53).opacity(0.40), Color.clear],
+                colors: [tints.0.opacity(0.52), Color.clear],
                 center: .topLeading,
                 startRadius: 0,
-                endRadius: 420
+                endRadius: 520
             )
             RadialGradient(
-                colors: [Color(red: 0.53, green: 0.71, blue: 1.0).opacity(0.38), Color.clear],
+                colors: [tints.1.opacity(0.44), Color.clear],
                 center: .bottomTrailing,
                 startRadius: 0,
-                endRadius: 480
+                endRadius: 560
+            )
+            LinearGradient(
+                colors: [Color.white.opacity(0.30), Color.white.opacity(0.06)],
+                startPoint: .top,
+                endPoint: .bottom
             )
         }
+        .animation(.easeInOut(duration: 0.8), value: artworkData)
         .ignoresSafeArea()
+    }
+}
+
+// MARK: - v1.6 白玻璃材质：iOS 26 原生 Liquid Glass，旧系统高保真 Material 替代
+
+private struct GlassFallbackModifier: ViewModifier {
+    let cornerRadius: CGFloat
+    let tint: Color?
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        content
+            .background(shape.fill(.ultraThinMaterial))
+            .background(
+                shape.fill(
+                    LinearGradient(
+                        colors: [
+                            (tint ?? Color.white).opacity(0.52),
+                            Color.white.opacity(0.16),
+                            Color.white.opacity(0.34)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+            )
+            .overlay(
+                shape.stroke(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.98),
+                            Color.white.opacity(0.36),
+                            Color.white.opacity(0.72)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+            )
+            .overlay(shape.inset(by: 1).stroke(Color.white.opacity(0.30), lineWidth: 0.5))
+            .shadow(color: Color(red: 0.08, green: 0.12, blue: 0.22).opacity(0.20), radius: 22, x: 0, y: 12)
+    }
+}
+
+extension View {
+    /// 统一白玻璃：iOS 26+ 走原生 Liquid Glass（真机 iOS 27.3 获得折射高光与触感交互），
+    /// 旧系统 / 旧编译器回退到 Material + 镜面高光描边 + 内阴影。
+    @ViewBuilder
+    func musicIslandGlass(cornerRadius: CGFloat, tint: Color? = nil) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            self.glassEffect(
+                .regular.tint(tint ?? Color.clear).interactive(),
+                in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            )
+        } else {
+            self.modifier(GlassFallbackModifier(cornerRadius: cornerRadius, tint: tint))
+        }
+        #else
+        self.modifier(GlassFallbackModifier(cornerRadius: cornerRadius, tint: tint))
+        #endif
     }
 }
 
@@ -92,7 +216,7 @@ struct RootView: View {
     var body: some View {
         NavigationStack {
             ZStack(alignment: .bottom) {
-                WhiteGlassBackdrop()
+                WhiteGlassBackdrop(artworkData: snapshot?.artworkData)
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
@@ -125,6 +249,8 @@ struct RootView: View {
             .toolbarColorScheme(.light, for: .navigationBar)
             .toolbarBackground(.hidden, for: .navigationBar)
             .preferredColorScheme(.light)
+            .sensoryFeedback(.selection, trigger: coordinator.lyricOffset)
+            .sensoryFeedback(.success, trigger: coordinator.isActive)
         }
     }
 
@@ -182,8 +308,16 @@ struct RootView: View {
                             Capsule()
                                 .fill(AppPalette.ink.opacity(0.12))
                             Capsule()
-                                .fill(AppPalette.accent)
+                                .fill(
+                                    LinearGradient(
+                                        colors: [Color(red: 0.30, green: 0.68, blue: 1.0), AppPalette.accent],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
+                                )
                                 .frame(width: max(2, proxy.size.width * progress))
+                                .shadow(color: AppPalette.accent.opacity(0.45), radius: 6, x: 0, y: 0)
+                                .animation(.easeInOut(duration: 0.35), value: progress)
                         }
                     }
                     .frame(height: 3)
@@ -295,6 +429,8 @@ struct RootView: View {
                     }
                 }
                 .padding(.top, 4)
+
+                offsetControls
             } else {
                 let plain = (coordinator.lyrics?.plainText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 let headline = (plain.isEmpty || plain.hasPrefix("暂无歌词")) ? "暂无歌词" : plain
@@ -340,7 +476,56 @@ struct RootView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(.easeInOut(duration: 0.25), value: isCurrent)
+        .scaleEffect(isCurrent ? 1.0 : 0.985, anchor: .leading)
+        .opacity(isCurrent ? 1.0 : (isNext ? 0.94 : 0.82))
+        .animation(.spring(response: 0.42, dampingFraction: 0.86), value: isCurrent)
+        .animation(.easeInOut(duration: 0.28), value: translation)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// 歌词偏移校准：±0.5s 步进，按歌曲持久化，与进度锚点解耦。
+    private var offsetControls: some View {
+        HStack(spacing: 8) {
+            Button {
+                coordinator.adjustLyricOffset(by: -0.5)
+            } label: {
+                Image(systemName: "minus")
+                    .font(.system(size: 11, weight: .bold))
+                    .frame(width: 30, height: 28)
+            }
+            .buttonStyle(.bordered)
+            .tint(AppPalette.accent)
+            .accessibilityLabel("歌词延后 0.5 秒")
+
+            Text(String(format: "歌词偏移 %+.1fs", coordinator.lyricOffset))
+                .font(.system(size: 12, weight: .semibold))
+                .monospacedDigit()
+                .foregroundColor(AppPalette.secondary)
+                .contentTransition(.numericText())
+                .animation(.snappy(duration: 0.25), value: coordinator.lyricOffset)
+
+            Button {
+                coordinator.adjustLyricOffset(by: 0.5)
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 11, weight: .bold))
+                    .frame(width: 30, height: 28)
+            }
+            .buttonStyle(.bordered)
+            .tint(AppPalette.accent)
+            .accessibilityLabel("歌词提前 0.5 秒")
+
+            if coordinator.lyricOffset != 0 {
+                Button("归零") {
+                    coordinator.resetLyricOffset()
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(AppPalette.accent)
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 4)
     }
 
     // MARK: - 不透明白卡：外观 + 设置（不是玻璃，只是内容分组）
@@ -413,7 +598,7 @@ struct RootView: View {
                         Text("设置")
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundColor(AppPalette.ink)
-                        Text("滚动速度 · 后台保活 · 歌词匹配")
+                        Text("偏移校准 · 繁简转换 · 歌词匹配")
                             .font(.system(size: 12.5, weight: .medium))
                             .foregroundColor(AppPalette.secondary)
                             .lineLimit(1)
@@ -429,15 +614,7 @@ struct RootView: View {
             }
             .buttonStyle(.plain)
         }
-        .background(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(Color.white.opacity(0.92))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(AppPalette.ink.opacity(0.06), lineWidth: 0.5)
-        )
-        .shadow(color: Color(red: 0.12, green: 0.16, blue: 0.24).opacity(0.10), radius: 14, x: 0, y: 8)
+        .musicIslandGlass(cornerRadius: 24, tint: ArtworkPalette.tints(from: snapshot?.artworkData).0.opacity(0.18))
         .padding(.top, 26)
     }
 
@@ -472,29 +649,7 @@ struct RootView: View {
         .buttonStyle(.plain)
         .disabled(disabled)
         .padding(7)
-        .background(
-            ZStack {
-                Capsule().fill(.ultraThinMaterial)
-                Capsule().fill(
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.72), Color.white.opacity(0.44)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-            }
-        )
-        .overlay(
-            Capsule().stroke(
-                LinearGradient(
-                    colors: [Color.white.opacity(0.95), Color.white.opacity(0.55)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                ),
-                lineWidth: 1
-            )
-        )
-        .shadow(color: Color(red: 0.10, green: 0.14, blue: 0.24).opacity(0.22), radius: 20, x: 0, y: 12)
+        .musicIslandGlass(cornerRadius: 33, tint: AppPalette.accent.opacity(0.10))
         .padding(.horizontal, 16)
         .padding(.bottom, 6)
     }
