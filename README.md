@@ -1,4 +1,14 @@
-# MusicIsland（v1.6.0 · build 6 · 苹果白色玻璃）
+# MusicIsland（v1.7.0 · build 7 · 苹果白色玻璃）
+
+> **v1.7 修复与新增（build 7，最高优先级，覆盖下文旧说明）**：
+> ① **锁屏/灵动岛不再依赖 Widget 端 TimelineView 秒级 tick**：真机证实 Live Activity 的 `TimelineView` 在锁屏/黑屏下不执行。锁屏已播/剩余时间改用系统自走的 `Text(timerInterval:countsDown:)`，进度条改用 `ProgressView(timerInterval:countsDown:)`；App 端 `LyricsCoordinator` 在「当前行变化、每 2.5s 心跳、封面后到、播放/暂停、回到前台/deep link」时主动 `activity.update`，`push` 前先 `monitor.refreshNow()` 再取同一时刻 `anchorDate`/`anchorElapsed`；`BackgroundKeepAlive` 改 `volume=1.0`（全零 PCM 仍静音）并监听中断/媒体服务重置自愈，刷新键仅作兜底。
+> ② **封面占位**：iTunes 搜不到时新增网易云搜索→歌曲详情→专辑封面第二兜底（《最佳位置》实测 iTunes 返回 0 条、网易云可命中）；`makeState` 预算先为封面预留 700B；封面后到以「曲目+字节指纹」去重补推。
+> ③ **灵动岛文字**：紧凑态左侧从 7 字/96pt（超出可用宽度会被裁空）改为 3 字步进窗/44pt，极简态叠 2 字歌词；Live Activity `relevanceScore` 提到 100，避免与 Apple Music 自身活动并存时被压成只露封面。
+> ④ **负一屏 / 桌面小组件（新 target `MusicIslandTodayWidget`）**：systemSmall / systemMedium / accessoryRectangular；显示封面、歌名/歌手、当前句大字、下一句淡字、进度条；无歌词「暂无歌词」；点击 `musicisland://today` 拉起 App。App 把快照（含后续 48 句绝对切换时刻）写 App Group 并 15s/按行节流 `reloadTimelines`；时间与进度用系统 timer 视图，歌词行由 TimelineProvider 预排 entry。
+> ⑤ **冷启动首帧整页尺寸异常**：根因是 `WhiteGlassBackdrop` 作为 ZStack 子视图参与布局，异步封面到达时全屏模糊图把 ZStack 撑宽、内容整体溢出被裁；现改为 `.background` 修饰器（不参与布局）+ 外层 `.clipped()`，并为进度宽度/时间/ContentState 进度加 NaN/Infinity 守卫。
+> ⑥ **锁屏只专注歌词**：去掉锁屏卡里与 Apple Music 重复的封面/歌名/歌手，只保留 上一句（淡）/ 当前句（大字）/ 下一句（淡）；底部极细进度线 + 弱化时间 + 右下角小刷新键；不再设固定 `minHeight`，改自适应高度 + 底部实内边距，修复时间被卡片下圆角裁切。
+> ⑦ **繁简转换补全**：内置映射补入 OpenCC `TSCharacters` 缺失的 61 组差异字（開→开、戰→战、線→线、買→买、願→愿、餘→余、麵→面、麼→么等），并对「著」按歌词语境转「着」（對著/想著/說著→对着/想着/说着），同时保留「著名/著作/顯著」等词。
+> ⑧ **校验**：`tools/check_project.py` 增加 TodayWidget target、三份 entitlements、两个 appex 嵌入、v1.7 源码契约（21 项）与锚点/行切换数学模拟；CI 组装 IPA 时同时校验两个 `.appex`。
 
 > **v1.6 完整体（build 6）追加**：④ **玻璃质感升级**：CI 切到 `macos-26`（Xcode 26 / iOS 26 SDK）；主界面铺全屏「当前专辑封面取色重度模糊光晕」背景（`WhiteGlassBackdrop(artworkData:)`），底部胶囊与信息卡使用原生 Liquid Glass（`.glassEffect(.regular.tint(...).interactive(), in:)`，iPhone iOS 27.3 生效）；旧系统回退 Material + 镜面高光 + 1px 渐变描边 + 内阴影；锁屏卡加封面取色 tint、顶部镜面高光、双层渐变折射描边。⑤ **App 图标 v2**：白玻璃 + 黑曜石灵动岛内 7 根声波柱 + 细蓝进度胶囊，无文字；由 `tools/generate_icon.py` 在 CI 现画。⑥ **偏移校准**：每首歌 ±0.5s（±5s 封顶）持久化（键 = 归一化 `歌名|歌手`），App 歌词区与设置页均可调，只改歌词偏移不改播放锚点；**繁简转换**开关默认开启（内置 4057 字轻量映射，App / 锁屏 / 灵动岛 / 车载一致）；⑦ **动效与触感**：歌词换行 spring 缩放/透明度过渡、`contentTransition(.numericText())`、进度条渐变柔光、`sensoryFeedback`、诊断折叠进 DisclosureGroup、无障碍标签。
 
