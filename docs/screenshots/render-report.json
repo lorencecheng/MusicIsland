@@ -1,0 +1,52 @@
+{
+  "marquee": [
+    {
+      "theme": "cine",
+      "size": 16,
+      "textWidth": 324.1,
+      "container": 256,
+      "shouldScroll": true
+    },
+    {
+      "theme": "cine",
+      "size": 17,
+      "textWidth": 344.35,
+      "container": 309,
+      "shouldScroll": true
+    },
+    {
+      "theme": "glass",
+      "size": 16,
+      "textWidth": 323.58,
+      "container": 256,
+      "shouldScroll": true
+    },
+    {
+      "theme": "glass",
+      "size": 17,
+      "textWidth": 343.81,
+      "container": 309,
+      "shouldScroll": true
+    }
+  ],
+  "images": [
+    {
+      "path": "docs/screenshots/styles-compare.png",
+      "width": 2880,
+      "height": 3318,
+      "bytes": 910241
+    },
+    {
+      "path": "docs/screenshots/style-01-cine.png",
+      "width": 2656,
+      "height": 1330,
+      "bytes": 430842
+    },
+    {
+      "path": "docs/screenshots/style-02-glass.png",
+      "width": 2656,
+      "height": 1332,
+      "bytes": 340321
+    }
+  ]
+}
