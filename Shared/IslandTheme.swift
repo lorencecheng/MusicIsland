@@ -60,6 +60,7 @@ public struct IslandPalette {
     public let faint: Color
     /// 描边色（上/下），用于模拟玻璃高光与暗边
     public let strokeTop: Color
+    /// 描边色（上/下）
     public let strokeBottom: Color
     /// 圆角
     public let cornerRadius: CGFloat
@@ -127,4 +128,6 @@ public enum MusicIslandConfig {
     public static let marqueeScrollKey = "island.marquee.scroll"
     /// 锁屏刷新键写入的「请求重载歌词」标记，App 回到前台 / 收到进程内通知时消费
     public static let refreshRequestKey = "island.refresh.requested"
+    /// 歌词翻译开关（App 内译文副行 + 锁屏译文行）
+    public static let translationKey = "island.translation.enabled"
 }
