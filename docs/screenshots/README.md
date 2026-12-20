@@ -1,3 +1,5 @@
+> **v1.4**：单主题「苹果白色玻璃」。截图现为 `style-01-white-glass.png`（+ `preview.html`、`render-report.json`）；v1.3 的 `cine` / `glass` 截图已删除。
+
 # MusicIsland · 两套视觉风格复刻截图
 
 本目录是 SPEC v1.3 要求的「两套风格 1:1 复刻预览」产出。所有色值 / 圆角 / 字号 /
