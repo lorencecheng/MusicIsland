@@ -1,3 +1,5 @@
+> **v1.4 修订（最高优先级，覆盖本文所有 v1.3 及更早的风格/布局描述）**：唯一主题「苹果白色玻璃」`whiteGlass`（明亮浅色 Liquid Glass；玻璃只在底部浮动胶囊栏与锁屏卡片）。`cine` / `glass` / `felt` / `mono` 全部下线，`IslandTheme(stored:)` 与宽容 `init(from:)` 一律回退 `.whiteGlass`。Live Activity：锁屏卡=上一句/当前句/下一句 + 进度 + 刷新键；灵动岛展开=上/当前/下三行 + 上一首/暂停·播放/下一首三键（`Shared/LiveActivityIntents.swift`，`LiveActivityIntent`）；紧凑=左当前句步进窗口 + 右封面；极简=封面 + 进度环。App 主界面为浅色：Large Title 墨色、封面/歌名/歌词直接落在浅色光晕底、外观/设置在一张不透明白卡里、底部浮动玻璃胶囊栏放唯一主按钮。App 图标 1024×1024 由 `tools/generate_icon.py` 生成。构建号 build 3。
+
 # MusicIsland · 工程规格书（丞相下发版 v1.0）
 
 > 本文件是唯一方案依据。兵部按 1:1 落地，吏部按第 9 节验收，不得自行增删功能、改文件名、换风格。
