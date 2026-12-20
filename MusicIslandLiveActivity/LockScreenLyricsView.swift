@@ -2,11 +2,13 @@
 //  LockScreenLyricsView.swift
 //  MusicIsland · Live Activity Widget Extension
 //
-//  锁屏卡片（v1.4 白玻璃）：圆角 26 半透明白玻璃，墨色文字。
-//  - 顶行：38pt 封面（ContentState 内嵌缩略图优先）+ 歌名 / 歌手 + 右上刷新键（重载歌词并重锚）
-//  - 歌词：上一句（淡）→ 当前句 21pt 加粗 → 下一句（淡），淡句用 #3A4351 保证压壁纸仍 ≥4.5:1
-//  - 底行：进度条 + 「已播 · 剩余」
-//  时间全部由 ContentState.anchorDate / anchorElapsed 本地推导（TimelineView 每秒重算）。
+//  锁屏卡片（v1.7 · 只专注歌词）：
+//  - 正上方 Apple Music 播放器已经显示封面 / 歌名 / 歌手 / 播放控制，这里不再重复，
+//    卡片只放三行歌词：上一句（淡）/ 当前句（大字）/ 下一句（淡）。
+//  - 底部一条极细进度线 + 弱化时间 + 右下角小刷新键（仅作兜底）。
+//  - 时间/进度使用系统自走的 Text(timerInterval:) / ProgressView(timerInterval:)，
+//    歌词行由 App 在当前句切换时主动 activity.update；不依赖 Widget 端 TimelineView。
+//  - 卡片不设固定 minHeight，高度随歌词收紧，底部留足内边距，避免时间被圆角裁切。
 //
 
 import AppIntents
@@ -21,63 +23,22 @@ struct LockScreenLyricsView: View {
     }
 
     var body: some View {
-        TimelineView(.periodic(from: state.anchorDate, by: 1.0)) { timeline in
-            let now = timeline.date
-            let previousText = LyricTimeline.previousText(state: state, at: now)
-            let currentText = LyricTimeline.currentText(state: state, at: now)
-            let nextText = LyricTimeline.nextText(state: state, at: now)
-            let elapsedText = LyricsTimeFormat.clock(state.elapsed(at: now))
-            let remaining = max(0, state.duration - state.elapsed(at: now))
+        let now = Date()
+        let previousText = LyricTimeline.previousText(state: state, at: now)
+        let currentText = LyricTimeline.currentText(state: state, at: now)
+        let nextText = LyricTimeline.nextText(state: state, at: now)
+        let elapsedText = LyricsTimeFormat.clock(state.elapsed(at: now))
+        let remaining = max(0, state.duration - state.elapsed(at: now))
 
-            VStack(alignment: .leading, spacing: 11) {
-                header
-                lyricStack(previous: previousText, current: currentText, next: nextText)
-                progressRow(now: now, elapsedText: elapsedText, remaining: remaining)
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 13)
-            .padding(.bottom, 12)
-            .frame(minHeight: 150)
-            .background(ThemeSurface(theme: state.theme, palette: palette, artworkData: state.artworkData))
+        VStack(alignment: .leading, spacing: 9) {
+            lyricStack(previous: previousText, current: currentText, next: nextText)
+            bottomRow(now: now, elapsedText: elapsedText, remaining: remaining)
         }
-    }
-
-    // MARK: - 顶行
-
-    private var header: some View {
-        HStack(spacing: 10) {
-            ArtworkThumb(state: state, size: 38, cornerRadius: 10)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(state.title)
-                    .font(Typography.font(palette: palette, size: 15, weight: .bold))
-                    .foregroundColor(IslandColors.ink)
-                    .lineLimit(1)
-                Text(state.artist)
-                    .font(Typography.font(palette: palette, size: 12, weight: .medium))
-                    .foregroundColor(IslandColors.inkSecondary)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 8)
-
-            // 刷新键：重载歌词并重新锚定（LiveActivityIntent，App 进程内执行）
-            Button(intent: MusicIslandRefreshIntent()) {
-                Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(IslandColors.inkSecondary)
-                    .frame(width: 30, height: 30)
-                    .background(
-                        Circle().fill(Color.white.opacity(0.55))
-                    )
-                    .overlay(
-                        Circle().stroke(Color.white.opacity(0.8), lineWidth: 0.5)
-                    )
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("重载歌词")
-            .padding(.trailing, -7)
-        }
+        .padding(.horizontal, 18)
+        .padding(.top, 15)
+        .padding(.bottom, 13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ThemeSurface(theme: state.theme, palette: palette, artworkData: state.artworkData))
     }
 
     // MARK: - 三行歌词：上一句淡 / 当前句亮 / 下一句淡
@@ -99,15 +60,6 @@ struct LockScreenLyricsView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
                 .animation(.easeInOut(duration: 0.28), value: current)
-            // 译文副行（App 内开启「歌词翻译」并已译好当前句时才出现）
-            if let translation = state.translation, !translation.isEmpty {
-                Text(translation)
-                    .font(Typography.font(palette: palette, size: 13.5, weight: .medium))
-                    .foregroundColor(IslandColors.inkSecondary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             if let next, !next.isEmpty {
                 Text(next)
                     .font(Typography.font(palette: palette, size: 12.5, weight: .medium))
@@ -121,34 +73,67 @@ struct LockScreenLyricsView: View {
         .accessibilityLabel("当前歌词：" + (current.isEmpty ? "暂无歌词" : current))
     }
 
-    // MARK: - 底行：进度条 + 时间
+    // MARK: - 底行：极细进度线 + 弱化时间 + 小刷新键
 
-    private func progressRow(now: Date, elapsedText: String, remaining: TimeInterval) -> some View {
+    private func bottomRow(now: Date, elapsedText: String, remaining: TimeInterval) -> some View {
         let progress = state.progress(at: now)
-        return HStack(spacing: 9) {
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(IslandColors.ink.opacity(0.14))
-                    Capsule()
-                        .fill(
-                            LinearGradient(
-                                colors: [Color(red: 0.30, green: 0.68, blue: 1.0), IslandColors.accent],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .frame(width: max(2, proxy.size.width * progress))
-                        .shadow(color: IslandColors.accent.opacity(0.38), radius: 4, x: 0, y: 0)
-                }
-            }
-            .frame(height: 2.5)
+        // 系统自走时间轴：start = 歌曲 0:00 对应的墙钟时刻，end = 歌曲结束对应的墙钟时刻。
+        let safeDuration = (state.duration.isFinite && state.duration > 0) ? state.duration : 0
+        let safeAnchorElapsed = min(max(0, state.anchorElapsed), max(0, safeDuration))
+        let start = state.anchorDate.addingTimeInterval(-safeAnchorElapsed)
+        let end = state.anchorDate.addingTimeInterval(max(0.1, safeDuration - safeAnchorElapsed))
+        let safeEnd = max(end, start.addingTimeInterval(0.1))
 
-            Text("\(elapsedText) · 剩 \(LyricsTimeFormat.clock(remaining))")
-                .font(Typography.font(palette: palette, size: 11.5, weight: .semibold))
-                .foregroundColor(IslandColors.inkSecondary)
+        return HStack(alignment: .center, spacing: 8) {
+            if state.isPlaying, safeDuration > 0 {
+                ProgressView(timerInterval: start...safeEnd, countsDown: false)
+                    .progressViewStyle(.linear)
+                    .tint(IslandColors.accent.opacity(0.86))
+                    .frame(height: 1.5)
+            } else {
+                GeometryReader { proxy in
+                    let width = proxy.size.width.isFinite ? max(0, proxy.size.width) : 0
+                    let fill = width * CGFloat(max(0, min(progress, 1)))
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(IslandColors.ink.opacity(0.10))
+                        Capsule()
+                            .fill(IslandColors.accent.opacity(0.86))
+                            .frame(width: fill.isFinite ? max(1, min(fill, width > 0 ? width : 1)) : 1)
+                    }
+                }
+                .frame(height: 1.5)
+            }
+
+            if state.isPlaying, safeDuration > 0 {
+                HStack(spacing: 2) {
+                    Text(timerInterval: start...safeEnd, pauseTime: nil, countsDown: false, showsHours: false)
+                        .fixedSize()
+                    Text(" · 剩 ")
+                    Text(timerInterval: state.anchorDate...safeEnd, pauseTime: nil, countsDown: true, showsHours: false)
+                        .fixedSize()
+                }
+                .font(Typography.font(palette: palette, size: 10.5, weight: .medium))
+                .foregroundColor(IslandColors.inkSecondary.opacity(0.82))
                 .monospacedDigit()
                 .fixedSize()
+            } else {
+                Text("\(elapsedText) · 剩 \(LyricsTimeFormat.clock(remaining))")
+                    .font(Typography.font(palette: palette, size: 10.5, weight: .medium))
+                    .foregroundColor(IslandColors.inkSecondary.opacity(0.82))
+                    .monospacedDigit()
+                    .fixedSize()
+            }
+
+            // 右下角小刷新键：仅作兜底，视觉弱化；保持 28pt 可点区域。
+            Button(intent: MusicIslandRefreshIntent()) {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(IslandColors.inkSecondary.opacity(0.62))
+                    .frame(width: 26, height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("重载歌词")
         }
     }
 }
