@@ -5,6 +5,14 @@
 	};
 	objectVersion = 56;
 	objects = {
+		b2c3d4e5f6a7b8c9d0e1f2a3 /* LiveActivityIntents.swift in MusicIsland Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = a1b2c3d4e5f6a7b8c9d0e1f2;
+		};
+		c3d4e5f6a7b8c9d0e1f2a3b4 /* LiveActivityIntents.swift in MusicIslandLiveActivity Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = a1b2c3d4e5f6a7b8c9d0e1f2;
+		};
 		4d153cc046dbf59977e1cc1e /* LyricModels.swift in MusicIsland Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = cabde1f12d4ef8b11db47056;
@@ -171,10 +179,10 @@
 				TargetAttributes = {
 					ba5661210630377b8acfaeec = {
 						CreatedOnToolsVersion = 15.0;
-					};
+						};
 					3c2df864ff2e055e4ef87c1d = {
 						CreatedOnToolsVersion = 15.0;
-					};
+						};
 				};
 			};
 			buildConfigurationList = 41ca5707e3e5ef2922b44cbe;
@@ -211,6 +219,7 @@
 				cabde1f12d4ef8b11db47056,
 				2383ad01fd2542da6e5d706b,
 				1a7988315ba253102802a760,
+				a1b2c3d4e5f6a7b8c9d0e1f2,
 			);
 			path = "Shared";
 			sourceTree = "<group>";
@@ -267,6 +276,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = "LyricModels.swift";
+			sourceTree = "<group>";
+		};
+		a1b2c3d4e5f6a7b8c9d0e1f2 /* LiveActivityIntents.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LiveActivityIntents.swift";
 			sourceTree = "<group>";
 		};
 		2383ad01fd2542da6e5d706b /* LyricsActivityAttributes.swift */ = {
@@ -477,6 +492,7 @@
 				d652bc919994e71c7a709590,
 				766c8d0e97c05c6eb16802eb,
 				2334f0f61c482a1d5b12dbdf,
+				b2c3d4e5f6a7b8c9d0e1f2a3,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -495,6 +511,7 @@
 				d6fd4384688a7ade228055b9,
 				d4bf7bcca5620393ee011623,
 				7bf360fa990f7846189428b7,
+				c3d4e5f6a7b8c9d0e1f2a3b4,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -629,7 +646,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
 				CODE_SIGN_ENTITLEMENTS = "MusicIsland/MusicIsland.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "1";
+				CURRENT_PROJECT_VERSION = "3";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIsland/Info.plist";
@@ -637,7 +654,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = "1.3";
+				MARKETING_VERSION = "1.4";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.lorence.musicisland";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = "5.0";
@@ -653,7 +670,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
 				CODE_SIGN_ENTITLEMENTS = "MusicIsland/MusicIsland.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "1";
+				CURRENT_PROJECT_VERSION = "3";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIsland/Info.plist";
@@ -661,7 +678,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = "1.3";
+				MARKETING_VERSION = "1.4";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.lorence.musicisland";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = "5.0";
@@ -676,7 +693,7 @@
 				APPLICATION_EXTENSION_API_ONLY = "YES";
 				CODE_SIGN_ENTITLEMENTS = "MusicIslandLiveActivity/MusicIslandLiveActivity.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "1";
+				CURRENT_PROJECT_VERSION = "3";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIslandLiveActivity/Info.plist";
@@ -684,7 +701,7 @@
 					"$(inherited)",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = "1.3";
+				MARKETING_VERSION = "1.4";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.lorence.musicisland.LiveActivity";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = "YES";
@@ -700,7 +717,7 @@
 				APPLICATION_EXTENSION_API_ONLY = "YES";
 				CODE_SIGN_ENTITLEMENTS = "MusicIslandLiveActivity/MusicIslandLiveActivity.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "1";
+				CURRENT_PROJECT_VERSION = "3";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIslandLiveActivity/Info.plist";
@@ -708,7 +725,7 @@
 					"$(inherited)",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = "1.3";
+				MARKETING_VERSION = "1.4";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.lorence.musicisland.LiveActivity";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = "YES";
