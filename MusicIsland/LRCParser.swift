@@ -102,7 +102,7 @@ enum LRCParser {
     // MARK: - 私有工具
 
     private static func substring(_ match: NSTextCheckingResult, capture: Int, in text: String) -> String {
-        guard match.range(at: capture).location != NSRange.notFound,
+        guard match.range(at: capture).location != NSNotFound,
               let range = Range(match.range(at: capture), in: text) else {
             return ""
         }
