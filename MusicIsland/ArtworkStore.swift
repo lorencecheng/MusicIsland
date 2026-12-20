@@ -43,24 +43,38 @@ enum ArtworkStore {
             .appendingPathComponent(MusicIslandConfig.artworkFolder, isDirectory: true)
     }
 
-    /// 生成随 ContentState 下发的超小封面（JPEG 原始字节 ≤ maxBytes）。
+    /// 生成随 ContentState 下发的超小封面候选（JPEG 原始字节，由大到小）。
     /// 锁屏卡片的渲染进程读不到 App Group 文件时，这份内嵌数据就是两处封面的一致来源。
-    static func inlineThumbnail(from data: Data?, maxBytes: Int = 1400) -> Data? {
-        guard let data, let image = UIImage(data: data) else { return nil }
+    /// v1.5 修复：原先固定 1400 字节上限 + 整包 3600 守卫，长歌词（34 行中文 ≈ 2.0KB）下
+    /// 1400B 封面 base64 后 1.87KB，整包 ≈3.9KB 必然超限被丢弃 → 锁屏永远占位音符。
+    /// 现在交给调用方按剩余预算从候选里挑第一个装得下的（38pt 封面 56–112px 都清晰可用）。
+    static func inlineThumbnailCandidates(from data: Data?, maxBytes: Int = 2600) -> [Data] {
+        guard let data, let image = UIImage(data: data) else { return [] }
         let steps: [(CGFloat, [CGFloat])] = [
-            (112, [0.5, 0.4, 0.3, 0.22, 0.15, 0.1]),
-            (72, [0.3, 0.2, 0.1])
+            (112, [0.6, 0.5, 0.42, 0.35, 0.28, 0.22]),
+            (96, [0.4, 0.32, 0.24]),
+            (72, [0.42, 0.34, 0.26, 0.2]),
+            (56, [0.42, 0.34, 0.26]),
+            (44, [0.4, 0.3])
         ]
+        var result: [Data] = []
+        var seen = Set<Int>()
         for (side, qualities) in steps {
             let thumb = image.preparingThumbnail(of: CGSize(width: side, height: side)) ?? image
             for quality in qualities {
-                if let jpeg = thumb.jpegData(compressionQuality: quality),
-                   jpeg.count <= maxBytes {
-                    return jpeg
+                guard let jpeg = thumb.jpegData(compressionQuality: quality), !jpeg.isEmpty else { continue }
+                if jpeg.count <= maxBytes, !seen.contains(jpeg.count) {
+                    seen.insert(jpeg.count)
+                    result.append(jpeg)
                 }
             }
         }
-        return nil
+        return result
+    }
+
+    /// 兼容旧调用：单张缩略图（限制在 maxBytes 内）。
+    static func inlineThumbnail(from data: Data?, maxBytes: Int = 1200) -> Data? {
+        inlineThumbnailCandidates(from: data, maxBytes: maxBytes).first
     }
 
     // MARK: - 私有
