@@ -8,7 +8,7 @@
 > ⑤ **冷启动首帧整页尺寸异常**：根因是 `WhiteGlassBackdrop` 作为 ZStack 子视图参与布局，异步封面到达时全屏模糊图把 ZStack 撑宽、内容整体溢出被裁；现改为 `.background` 修饰器（不参与布局）+ 外层 `.clipped()`，并为进度宽度/时间/ContentState 进度加 NaN/Infinity 守卫。
 > ⑥ **锁屏只专注歌词**：去掉锁屏卡里与 Apple Music 重复的封面/歌名/歌手，只保留 上一句（淡）/ 当前句（大字）/ 下一句（淡）；底部极细进度线 + 弱化时间 + 右下角小刷新键；不再设固定 `minHeight`，改自适应高度 + 底部实内边距，修复时间被卡片下圆角裁切。
 > ⑦ **繁简转换补全**：内置映射补入 OpenCC `TSCharacters` 缺失的 61 组差异字（開→开、戰→战、線→线、買→买、願→愿、餘→余、麵→面、麼→么等），并对「著」按歌词语境转「着」（對著/想著/說著→对着/想着/说着），同时保留「著名/著作/顯著」等词。
-> ⑧ **打磨（12-21）**：灵动岛受限宽度适配（iOS 27 `isDynamicIslandLimitedInWidth`，双活动并存时压字数/封面尺寸；需 iOS 27 SDK 条件编译，旧编译器回退固定 3 字/44pt）；锁屏卡深色模式优雅降级（深底白字玻璃变体）；锁屏动态字体（UIFontMetrics，上限 1.6×）；首次启动引导与权限说明（设置页可重看）；清缓存二次确认。
+> ⑧ **打磨（12-21）**：灵动岛受限宽度适配（iOS 27 `isDynamicIslandLimitedInWidth`，双活动并存时压字数/封面尺寸；该环境键仅存在于 iOS 27 SDK，用自定义编译条件 `MUSICISLAND_IOS27_SDK` 门控——当前 CI 为 iOS 26.5 SDK，该适配未编入，以固定 3 字/44pt 紧凑窗运行，已防「只有封面没歌词」；待 iOS 27 SDK 构建并定义该条件后启用）；锁屏卡深色模式优雅降级（深底白字玻璃变体，次字白 72%）；锁屏动态字体（UIFontMetrics，上限 1.6×）；首次启动引导与权限说明（设置页可重看）；清缓存二次确认。
 > ⑨ **校验**：`tools/check_project.py` 增加 TodayWidget target、三份 entitlements、两个 appex 嵌入、v1.7 源码契约（26 项）与锚点/行切换数学模拟；CI 组装 IPA 时同时校验两个 `.appex`。
 > 需求基线见 `docs/REQUIREMENTS-v1.7.md`，执行规则见 `docs/RULES.md`，回归清单见 `docs/REGRESSION.md`，调研见 `docs/RESEARCH.md`。
 
