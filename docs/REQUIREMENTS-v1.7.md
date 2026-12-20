@@ -69,7 +69,7 @@
 
 - 礼部：确认 R1–R9 与 P1–P13 可逐条核验；补充规则「真机不可验项必须 PENDING DEVICE+替代验证」「发布前必须过回归清单+投票」→ 已纳入 docs/RULES.md。无歧义。
 - 工部：复用 docs/RESEARCH.md（12-20 调研，来源已核实）；确认 P3/P8 不做结论有据；R3 补充受限宽度适配依据（Apple isDynamicIslandLimitedInWidth）。无新增调研需求。
-- 兵部：确认改动范围限于既有文件（不新增 target/依赖/权限）；iOS 27 API（isDynamicIslandLimitedInWidth）用 #available(iOS 27.0)+#if compiler(>=6.3) 条件编译，CI 选最新 Xcode；旧编译器回退不阻断出包。无歧义。
+- 兵部：确认改动范围限于既有文件（不新增 target/依赖/权限）；iOS 27 独有环境键（isDynamicIslandLimitedInWidth）用 @available(iOS 27.0)+自定义编译条件 MUSICISLAND_IOS27_SDK 按 SDK 门控（compiler 版本门控无法隐藏 SDK 缺失符号，已踩坑纠正），CI 选 SDK 版本最高 Xcode；当前 iOS 26.5 SDK 该适配未编入、回退固定 3 字/44pt 不阻断出包，如实标注。无歧义。
 - 吏部：确认验收标准可举证（代码契约+模拟+CI+真机路径）；要求投票前出具核查结论。无歧义。
 - 户部：确认复用工部既有结论、合并推送批次以省开销；评审/核查/投票不减免。无歧义。
 - 丞相裁决：P1 主 App 维持强制浅色（白玻璃唯一外观为用户既定裁决）；P5 完整缓存列表、P3 逐字高亮列后续版本。基线冻结。
