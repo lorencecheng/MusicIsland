@@ -2,14 +2,32 @@
 //  ThemeStyles.swift
 //  MusicIsland · Live Activity Widget Extension
 //
-//  两套风格（胶片沙龙 / 液态玻璃）的背景 / 装饰层（ThemeSurface）与统一字体构建（Typography）。
-//  颜色只从 IslandStyles.palette(theme) 取，Widget 侧不自行发明颜色。
-//  字体一律用 UIFont 构建，SwiftUI 侧以 Font(uiFont) 渲染，
-//  保证「宽度测量」与「实际渲染」同源（见 MarqueeText）。
+//  v1.4 唯一主题「苹果白色玻璃」的渲染层：
+//  - IslandColors：白玻璃在浅底（锁屏卡）与墨底（灵动岛）上的文字 / 强调色取值；
+//  - Typography  ：统一用 UIFont 构建字体（与 MarqueeText 测量同源）；
+//  - ThemeSurface：锁屏卡的白玻璃表面（半透明白 + 顶部高光 + 0.5pt 发丝描边）；
+//  - ArtworkThumb：ContentState 内嵌缩略图优先 → App Group 文件 → 占位。
+//  灵动岛本体恒为系统黑底（Apple 不允许改色），所以岛内一律用墨底白字的 IslandColors.onBlack*。
 //
 
 import SwiftUI
 import UIKit
+
+// MARK: - 颜色
+
+enum IslandColors {
+    /// 墨色主字 #0B0D12
+    static let ink = Color(red: 0.043, green: 0.051, blue: 0.071)
+    /// 次字 #5F6B7A（浅底 ≥4.5:1）
+    static let inkSecondary = Color(red: 0.373, green: 0.420, blue: 0.478)
+    /// 强调蓝 #0071EC（白字压其上 4.59:1）
+    static let accent = Color(red: 0.000, green: 0.443, blue: 0.925)
+    /// 灵动岛黑底上的文字：主白 / 淡句 58%（黑底上约 6.1:1）
+    static let onBlackPrimary = Color.white
+    static let onBlackSecondary = Color.white.opacity(0.58)
+    static let onBlackMeta = Color.white.opacity(0.68)
+    static let onBlackFaint = Color.white.opacity(0.22)
+}
 
 // MARK: - 字体
 
@@ -31,19 +49,14 @@ enum Typography {
         }
     }
 
-    /// 用 palette 的衬线倾向与标题字重构建 UIFont。
+    /// 白玻璃统一 SF 系统字（圆体 / 衬线都不用于本主题）。
     static func uiFont(
         palette: IslandPalette,
         size: CGFloat,
         weight: Font.Weight? = nil
     ) -> UIFont {
         let resolved: UIFont.Weight = weight.map { Self.weight($0) } ?? Self.weight(palette.strongWeight)
-        guard palette.serif else {
-            return UIFont.systemFont(ofSize: size, weight: resolved)
-        }
-        let base = UIFont.systemFont(ofSize: size, weight: resolved)
-        let descriptor = base.fontDescriptor.withDesign(.serif) ?? base.fontDescriptor
-        return UIFont(descriptor: descriptor, size: size)
+        return UIFont.systemFont(ofSize: size, weight: resolved)
     }
 
     /// SwiftUI 渲染用字体，与测量用的 UIFont 同源。
@@ -54,9 +67,14 @@ enum Typography {
     ) -> Font {
         Font(uiFont(palette: palette, size: size, weight: weight))
     }
+
+    /// 灵动岛墨底上的字体（不依赖 palette，恒为 SF）。
+    static func onBlack(size: CGFloat, weight: Font.Weight = .medium) -> Font {
+        .system(size: size, weight: weight)
+    }
 }
 
-// MARK: - 主题背景与装饰层
+// MARK: - 锁屏卡的白玻璃表面
 
 struct ThemeSurface: View {
 
@@ -65,116 +83,47 @@ struct ThemeSurface: View {
 
     var body: some View {
         ZStack {
-            backgroundFill
-            decorations
-            innerBorder
+            // 半透明白玻璃：让锁屏壁纸的颜色透一点上来（Liquid Glass 从背后内容取色）。
+            LinearGradient(
+                colors: [
+                    Color.white.opacity(0.82),
+                    Color.white.opacity(0.66),
+                    Color.white.opacity(0.56)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            // 左上角一点从专辑封面借来的暖光，右下角一点系统冷光——很淡，只为通透感。
+            RadialGradient(
+                colors: [Color(red: 1.0, green: 0.84, blue: 0.60).opacity(0.20), Color.clear],
+                center: .topLeading,
+                startRadius: 0,
+                endRadius: 230
+            )
+            RadialGradient(
+                colors: [Color(red: 0.56, green: 0.72, blue: 1.0).opacity(0.18), Color.clear],
+                center: .bottomTrailing,
+                startRadius: 0,
+                endRadius: 240
+            )
+            RoundedRectangle(cornerRadius: palette.cornerRadius - 2, style: .continuous)
+                .stroke(
+                    LinearGradient(
+                        colors: [palette.strokeTop, palette.strokeBottom],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 1
+                )
+                .padding(1)
         }
         .clipShape(
             RoundedRectangle(cornerRadius: palette.cornerRadius, style: .continuous)
         )
     }
-
-    // 背景：竖向三段渐变（胶片沙龙暖褐 / 液态玻璃冷蓝）。
-    private var backgroundFill: some View {
-        LinearGradient(
-            colors: palette.fill,
-            startPoint: .top,
-            endPoint: .bottom
-        )
-    }
-
-    @ViewBuilder
-    private var decorations: some View {
-        switch theme {
-        case .cine:  cineDecorations
-        case .glass: glassDecorations
-        }
-    }
-
-    // 胶片沙龙：上下遮幅线 + 四角暗角 + 琥珀内描边。
-    @ViewBuilder
-    private var cineDecorations: some View {
-        ZStack {
-            RadialGradient(
-                colors: [Color.clear, Color.black.opacity(0.55)],
-                center: .center,
-                startRadius: 24,
-                endRadius: 170
-            )
-            VStack(spacing: 0) {
-                Rectangle()
-                    .fill(Color.white.opacity(0.10))
-                    .frame(height: 0.5)
-                    .padding(.top, 7)
-                Spacer()
-                Rectangle()
-                    .fill(Color.black.opacity(0.50))
-                    .frame(height: 0.5)
-                    .padding(.bottom, 7)
-            }
-        }
-    }
-
-    // 液态玻璃：左上 45° 高光斑 + 反光斜条 + 内层高光高亮线。
-    @ViewBuilder
-    private var glassDecorations: some View {
-        ZStack {
-            Ellipse()
-                .fill(Color.white.opacity(0.10))
-                .frame(width: 120, height: 58)
-                .rotationEffect(.degrees(45))
-                .offset(x: -62, y: -32)
-            Rectangle()
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(0),
-                            Color.white.opacity(0.03),
-                            Color.white.opacity(0)
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .frame(height: 26)
-                .rotationEffect(.degrees(15))
-            RoundedRectangle(
-                cornerRadius: palette.cornerRadius - 2,
-                style: .continuous
-            )
-            .stroke(palette.strokeTop, lineWidth: 1)
-            .padding(2)
-        }
-    }
-
-    // 内描边：cine 用琥珀色，glass 用顶部高光→底部暗边渐变。
-    @ViewBuilder
-    private var innerBorder: some View {
-        switch theme {
-        case .cine:
-            RoundedRectangle(
-                cornerRadius: palette.cornerRadius,
-                style: .continuous
-            )
-            .stroke(palette.accent.opacity(0.45), lineWidth: 1)
-        case .glass:
-            RoundedRectangle(
-                cornerRadius: palette.cornerRadius,
-                style: .continuous
-            )
-            .stroke(
-                LinearGradient(
-                    colors: [palette.strokeTop, palette.strokeBottom],
-                    startPoint: .top,
-                    endPoint: .bottom
-                ),
-                lineWidth: 1
-            )
-        }
-    }
 }
 
-// MARK: - 封面缩略图（App Group 容器读取，失败退化为色块 + 音符）
+// MARK: - 封面缩略图（ContentState 内嵌优先，其次 App Group 容器，最后占位音符）
 
 struct ArtworkThumb: View {
 
@@ -192,7 +141,13 @@ struct ArtworkThumb: View {
         self.state = state
         self.size = size
         self.cornerRadius = cornerRadius
-        self.image = Self.load(fileName: state.artworkFileName)
+        // 优先用 ContentState 内嵌的缩略图（锁屏快照进程读不到 App Group 容器也能显示真封面）；
+        // 内嵌数据缺失（超 4KB 被丢弃 / 旧版本状态）时退回读容器文件；再失败才用占位音符。
+        if let data = state.artworkData, let inline = UIImage(data: data) {
+            self.image = inline
+        } else {
+            self.image = Self.load(fileName: state.artworkFileName)
+        }
     }
 
     private var palette: IslandPalette {
@@ -207,10 +162,10 @@ struct ArtworkThumb: View {
                     .scaledToFill()
             } else {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(palette.accent.opacity(0.18))
+                    .fill(IslandColors.accent.opacity(0.14))
                 Image(systemName: "music.note")
-                    .font(.system(size: size * 0.42, weight: .medium))
-                    .foregroundColor(palette.accent)
+                    .font(.system(size: size * 0.42, weight: .semibold))
+                    .foregroundColor(IslandColors.accent)
             }
         }
         .frame(width: size, height: size)
