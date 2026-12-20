@@ -120,9 +120,9 @@ enum LyricTimeline {
         at now: Date
     ) -> String {
         guard state.hasSyncedLyrics else {
-            return SyncedLyrics.placeholder.plainText ?? "暂无歌词"
+            return "暂无歌词"
         }
-        return current(state: state, at: now)?.text ?? ""
+        return current(state: state, at: now)?.text ?? "暂无歌词"
     }
 
     /// 下一行文本（次色小字）；不存在返回 nil。
