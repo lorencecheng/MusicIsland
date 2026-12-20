@@ -607,9 +607,10 @@ def main():
         ("RootView 进度宽度 NaN/Infinity 守卫", "barWidth(proxyWidth:" in root and "proxyWidth.isFinite" in root),
         ("WhiteGlassBackdrop 外层裁剪且无隐式布局动画",
          root.count(".clipped()") >= 3 and ".animation(.easeInOut(duration: 0.8), value: artworkData)" not in root),
-        ("灵动岛受限宽度适配（iOS 26 isDynamicIslandLimitedInWidth）",
+        ("灵动岛受限宽度适配（iOS 27 isDynamicIslandLimitedInWidth，条件编译）",
          "isDynamicIslandLimitedInWidth" in compact and "IslandAdaptiveLeading" in live_activity
-         and "IslandAdaptiveTrailing" in live_activity and "#available(iOS 26.0, *)" in live_activity),
+         and "IslandAdaptiveTrailing" in live_activity and "#available(iOS 27.0, *)" in live_activity
+         and "compiler(>=6.3)" in live_activity and "@available(iOS 27.0, *)" in compact),
         ("锁屏深色模式优雅降级（colorScheme → 深底白字玻璃）",
          "colorScheme" in lock and "isDark" in lock and "isDark" in theme_styles),
         ("锁屏动态字体（UIFontMetrics，上限 1.6×）",
