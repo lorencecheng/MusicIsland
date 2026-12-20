@@ -20,9 +20,16 @@ struct LockScreenLyricsView: View {
     /// 由 TimelineView 的 context.date 传入；没有包裹时回退到当前时间。
     var currentDateOverride: Date? = nil
 
+    @Environment(\.colorScheme) private var colorScheme
+
     private var palette: IslandPalette {
         IslandStyles.palette(state.theme)
     }
+
+    /// v1.7 深色模式优雅降级：深色系统/深壁纸下切换为深底白字玻璃，对比度同标准。
+    private var isDark: Bool { colorScheme == .dark }
+    private var inkPrimary: Color { isDark ? .white : IslandColors.ink }
+    private var inkSecondary: Color { isDark ? Color.white.opacity(0.62) : IslandColors.inkSecondary }
 
     var body: some View {
         let now = currentDateOverride ?? Date()
@@ -40,7 +47,7 @@ struct LockScreenLyricsView: View {
         .padding(.top, 15)
         .padding(.bottom, 13)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ThemeSurface(theme: state.theme, palette: palette, artworkData: state.artworkData))
+        .background(ThemeSurface(theme: state.theme, palette: palette, artworkData: state.artworkData, isDark: isDark))
     }
 
     // MARK: - 三行歌词：上一句淡 / 当前句亮 / 下一句淡
@@ -50,13 +57,13 @@ struct LockScreenLyricsView: View {
             if let previous, !previous.isEmpty {
                 Text(previous)
                     .font(Typography.font(palette: palette, size: 12.5, weight: .medium))
-                    .foregroundColor(IslandColors.inkSecondary)
+                    .foregroundColor(inkSecondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
             Text(current.isEmpty ? "暂无歌词" : current)
                 .font(Typography.font(palette: palette, size: 21, weight: .bold))
-                .foregroundColor(IslandColors.ink)
+                .foregroundColor(inkPrimary)
                 .lineLimit(2)
                 .minimumScaleFactor(0.82)
                 .fixedSize(horizontal: false, vertical: true)
@@ -65,7 +72,7 @@ struct LockScreenLyricsView: View {
             if let next, !next.isEmpty {
                 Text(next)
                     .font(Typography.font(palette: palette, size: 12.5, weight: .medium))
-                    .foregroundColor(IslandColors.inkSecondary)
+                    .foregroundColor(inkSecondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
@@ -97,7 +104,7 @@ struct LockScreenLyricsView: View {
                     let width = proxy.size.width.isFinite ? max(0, proxy.size.width) : 0
                     let fill = width * CGFloat(max(0, min(progress, 1)))
                     ZStack(alignment: .leading) {
-                        Capsule().fill(IslandColors.ink.opacity(0.10))
+                        Capsule().fill(inkPrimary.opacity(isDark ? 0.16 : 0.10))
                         Capsule()
                             .fill(IslandColors.accent.opacity(0.86))
                             .frame(width: fill.isFinite ? max(1, min(fill, width > 0 ? width : 1)) : 1)
@@ -115,13 +122,13 @@ struct LockScreenLyricsView: View {
                         .fixedSize()
                 }
                 .font(Typography.font(palette: palette, size: 10.5, weight: .medium))
-                .foregroundColor(IslandColors.inkSecondary.opacity(0.82))
+                .foregroundColor(inkSecondary.opacity(0.82))
                 .monospacedDigit()
                 .fixedSize()
             } else {
                 Text("\(elapsedText) · 剩 \(LyricsTimeFormat.clock(remaining))")
                     .font(Typography.font(palette: palette, size: 10.5, weight: .medium))
-                    .foregroundColor(IslandColors.inkSecondary.opacity(0.82))
+                    .foregroundColor(inkSecondary.opacity(0.82))
                     .monospacedDigit()
                     .fixedSize()
             }
@@ -130,7 +137,7 @@ struct LockScreenLyricsView: View {
             Button(intent: MusicIslandRefreshIntent()) {
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(IslandColors.inkSecondary.opacity(0.62))
+                    .foregroundColor(inkSecondary.opacity(0.62))
                     .frame(width: 26, height: 24)
                     .contentShape(Rectangle())
             }
