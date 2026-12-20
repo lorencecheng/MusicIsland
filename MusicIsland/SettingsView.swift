@@ -1,8 +1,8 @@
 //
 //  SettingsView.swift
-//  MusicIsland · 主 App（v1.4 · 苹果白色玻璃）
+//  MusicIsland · 主 App（v1.7.1 · 苹果白色玻璃）
 //
-//  设置页：滚动开关、后台保活开关、重新匹配、手动粘贴 LRC、清缓存、LRCLIB 状态。
+//  设置页（v1.7.1 精简）：播放（翻译/繁简/保活）、歌词偏移校准、歌词匹配（搜索/导入/粘贴/清缓存）、诊断（折叠）。
 //  浅色 inset grouped 列表（系统白卡）直接浮在浅色光晕底上；强调色统一 #0071EC。
 //  所有开关与动作都转发给 Coordinator，视图不持有网络或缓存逻辑。
 //
@@ -32,13 +32,11 @@ struct SettingsView: View {
     var body: some View {
         List {
             Section {
-                Toggle("像素滚动歌词", isOn: $coordinator.marqueeScrollEnabled)
-                    .tint(AppPalette.accent)
-                Toggle("后台保活", isOn: $coordinator.keepAliveEnabled)
-                    .tint(AppPalette.accent)
                 Toggle("歌词翻译（译文副行）", isOn: $coordinator.translationEnabled)
                     .tint(AppPalette.accent)
                 Toggle("繁体歌词转简体", isOn: $coordinator.simplifiedEnabled)
+                    .tint(AppPalette.accent)
+                Toggle("后台保活", isOn: $coordinator.keepAliveEnabled)
                     .tint(AppPalette.accent)
                 Button {
                     isCarModePresented = true
@@ -50,30 +48,12 @@ struct SettingsView: View {
                 } label: {
                     SettingsRowLabel(title: "使用引导与权限说明", symbol: "questionmark.circle")
                 }
-                Text("实验性：保活用于后台持续同步歌词，App Store 审核存在风险。")
+            } header: {
+                Text("播放")
+            } footer: {
+                Text("后台保活为实验性能力：后台静音播放以持续同步歌词，略增耗电；关闭后锁屏仍由系统计时自走。")
                     .font(.system(size: 12))
                     .foregroundColor(AppPalette.secondary)
-            } header: {
-                Text("播放与滚动")
-            }
-
-            Section {
-                DisclosureGroup {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(coordinator.monitor.progressDiagnostic)
-                            .font(.system(size: 12, design: .monospaced))
-                            .foregroundColor(AppPalette.secondary)
-                            .textSelection(.enabled)
-                        Text("实时判断：① 第一行来源为 MediaRemote，或 player 后面没有[冻结]；② 第二行 playing=1。满足这两条，卡片就会按实时时间推进；若出现[冻结]/无返回且 playing=0，卡片会停在锚点。")
-                            .font(.system(size: 12))
-                            .foregroundColor(AppPalette.secondary)
-                    }
-                    .padding(.vertical, 4)
-                } label: {
-                    Label("播放进度诊断（开发者）", systemImage: "waveform.path.ecg")
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundColor(AppPalette.ink)
-                }
             }
 
             Section {
@@ -117,7 +97,7 @@ struct SettingsView: View {
             } header: {
                 Text("歌词偏移校准（按歌曲记住）")
             } footer: {
-                Text("正偏移 = 歌词提前出现，负偏移 = 歌词延后；每首歌单独持久化，与播放进度锚点互不影响。")
+                Text("正偏移 = 歌词提前，负偏移 = 歌词延后；每首歌单独记住，不影响播放进度。")
                     .font(.system(size: 12))
                     .foregroundColor(AppPalette.secondary)
             }
@@ -150,29 +130,10 @@ struct SettingsView: View {
                 }
                 .disabled(!hasSnapshot)
 
-                HStack {
-                    Text("歌词源状态")
-                        .foregroundColor(AppPalette.ink)
-                    Spacer()
-                    Text(coordinator.providerStatus)
-                        .font(.system(size: 13))
-                        .foregroundColor(AppPalette.secondary)
-                        .multilineTextAlignment(.trailing)
-                }
-
-                HStack {
-                    Text("缓存歌曲")
-                        .foregroundColor(AppPalette.ink)
-                    Spacer()
-                    Text("\(coordinator.cachedSongCount) 首")
-                        .font(.system(size: 13))
-                        .foregroundColor(AppPalette.secondary)
-                }
-
                 Button(role: .destructive) {
                     isClearCacheConfirmPresented = true
                 } label: {
-                    SettingsRowLabel(title: "清空歌词缓存", symbol: "trash", destructive: true)
+                    SettingsRowLabel(title: "清空歌词缓存", symbol: "trash", destructive: true, trailing: "已缓存 \(coordinator.cachedSongCount) 首")
                 }
                 .confirmationDialog(
                     "清空全部歌词缓存？",
@@ -194,6 +155,27 @@ struct SettingsView: View {
                         .font(.system(size: 12))
                         .foregroundColor(AppPalette.secondary)
                 }
+            }
+
+            Section {
+                DisclosureGroup {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(coordinator.monitor.progressDiagnostic)
+                            .font(.system(size: 12, design: .monospaced))
+                            .foregroundColor(AppPalette.secondary)
+                            .textSelection(.enabled)
+                        Text("首行来源为 MediaRemote 或 player 后无[冻结]，且第二行 playing=1 时，卡片按实时时间推进；否则停在锚点，可点锁屏刷新键重读。")
+                            .font(.system(size: 12))
+                            .foregroundColor(AppPalette.secondary)
+                    }
+                    .padding(.vertical, 4)
+                } label: {
+                    Label("播放进度诊断", systemImage: "waveform.path.ecg")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(AppPalette.ink)
+                }
+            } header: {
+                Text("诊断（开发者）")
             }
         }
         .scrollContentBackground(.hidden)
@@ -417,6 +399,8 @@ private struct SettingsRowLabel: View {
     let title: String
     let symbol: String
     var destructive: Bool = false
+    /// 行尾附加说明（如「已缓存 N 首」），在 Spacer 之后靠右对齐。
+    var trailing: String? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -427,7 +411,13 @@ private struct SettingsRowLabel: View {
             Text(title)
                 .font(.system(size: 16, weight: .medium))
                 .foregroundColor(destructive ? .red : AppPalette.ink)
-            Spacer()
+            Spacer(minLength: 8)
+            if let trailing {
+                Text(trailing)
+                    .font(.system(size: 13))
+                    .foregroundColor(AppPalette.secondary)
+                    .monospacedDigit()
+            }
         }
     }
 }
