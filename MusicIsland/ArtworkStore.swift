@@ -43,6 +43,26 @@ enum ArtworkStore {
             .appendingPathComponent(MusicIslandConfig.artworkFolder, isDirectory: true)
     }
 
+    /// 生成随 ContentState 下发的超小封面（JPEG 原始字节 ≤ maxBytes）。
+    /// 锁屏卡片的渲染进程读不到 App Group 文件时，这份内嵌数据就是两处封面的一致来源。
+    static func inlineThumbnail(from data: Data?, maxBytes: Int = 1400) -> Data? {
+        guard let data, let image = UIImage(data: data) else { return nil }
+        let steps: [(CGFloat, [CGFloat])] = [
+            (112, [0.5, 0.4, 0.3, 0.22, 0.15, 0.1]),
+            (72, [0.3, 0.2, 0.1])
+        ]
+        for (side, qualities) in steps {
+            let thumb = image.preparingThumbnail(of: CGSize(width: side, height: side)) ?? image
+            for quality in qualities {
+                if let jpeg = thumb.jpegData(compressionQuality: quality),
+                   jpeg.count <= maxBytes {
+                    return jpeg
+                }
+            }
+        }
+        return nil
+    }
+
     // MARK: - 私有
 
     private static func hashedFileName(_ trackKey: String) -> String {
