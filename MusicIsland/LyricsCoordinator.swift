@@ -1,0 +1,322 @@
+//
+//  LyricsCoordinator.swift
+//  MusicIsland · 主 App
+//
+//  编排层：把「系统播放器快照 → 歌词匹配 → 窗口构建 → Live Activity 推送」串成一条链。
+//  推送节奏严格按 SPEC 4.5：只在切歌 / 播放状态变化 / 进度漂移 / 窗口将尽 /
+//  歌词或主题变化时推送，其余时刻不动，避免触发系统更新限额。
+//  所有推送在主线程串行，isPushing 防止重入。
+//
+
+import ActivityKit
+import Foundation
+import Observation
+import SwiftUI
+
+@MainActor
+@Observable
+final class LyricsCoordinator {
+
+    // MARK: 依赖
+
+    let monitor: NowPlayingMonitor
+    let activityController: LiveActivityController
+    let keepAlive: BackgroundKeepAlive
+    private let provider: LRCLIBClient
+    private let groupDefaults: UserDefaults?
+
+    // MARK: 内部状态
+
+    private var tickTask: Task<Void, Never>?
+    private var lastTrackKey: String?
+    private var lastState: LyricsActivityAttributes.ContentState?
+    private var lastIsPlaying: Bool?
+    private var lastLyricsFingerprint: String = ""
+    private var currentActivityTrackKey: String?
+    private var isPushing = false
+
+    // MARK: UI 暴露状态
+
+    /// 主按钮：是否已开启灵动岛歌词。
+    var isActive: Bool = false
+
+    /// 当前歌曲匹配到的歌词；未匹配时为 placeholder。
+    var lyrics: SyncedLyrics?
+
+    /// LRCLIB 最近一次请求状态文案，供设置页展示。
+    var providerStatus: String = "空闲"
+
+    /// 本地缓存的歌曲条数。
+    var cachedSongCount: Int = 0
+
+    /// 当前选用的视觉风格，持久化在 App Group UserDefaults。
+    var theme: IslandTheme
+
+    /// 滚动模式开关：true = 像素滚动，false = 静态淡出兜底。
+    var marqueeScrollEnabled: Bool {
+        get {
+            groupDefaults?.object(forKey: MusicIslandConfig.marqueeScrollKey) as? Bool ?? true
+        }
+        set {
+            groupDefaults?.set(newValue, forKey: MusicIslandConfig.marqueeScrollKey)
+        }
+    }
+
+    /// 后台保活开关，转发给 BackgroundKeepAlive 持久化。
+    var keepAliveEnabled: Bool {
+        get { keepAlive.isEnabled }
+        set { keepAlive.isEnabled = newValue }
+    }
+
+    init(
+        provider: LRCLIBClient = .shared,
+        monitor: NowPlayingMonitor = NowPlayingMonitor(),
+        activityController: LiveActivityController = LiveActivityController(),
+        keepAlive: BackgroundKeepAlive = BackgroundKeepAlive()
+    ) {
+        self.provider = provider
+        self.monitor = monitor
+        self.activityController = activityController
+        self.keepAlive = keepAlive
+        self.groupDefaults = UserDefaults(suiteName: MusicIslandConfig.appGroupID)
+
+        // 旧版本可能存过已下线的风格 rawValue（felt / mono）：识别失败回退到默认胶片沙龙，
+        // 并把回退值写回，避免每次启动重复命中脏数据。
+        let rawStored = groupDefaults?.string(forKey: MusicIslandConfig.themeDefaultsKey)
+        let resolvedTheme = IslandTheme(stored: rawStored)
+        self.theme = resolvedTheme
+        if rawStored != resolvedTheme.rawValue {
+            groupDefaults?.set(resolvedTheme.rawValue, forKey: MusicIslandConfig.themeDefaultsKey)
+        }
+
+        refreshCachedCount()
+        startTicking()
+    }
+
+    // MARK: - 主按钮
+
+    func activate() {
+        isActive = true
+        keepAlive.start()
+        refreshCachedCount()
+        tickOnce()
+    }
+
+    func deactivate() {
+        isActive = false
+        keepAlive.stop()
+        Task { await activityController.end() }
+        lastState = nil
+        lastIsPlaying = nil
+        currentActivityTrackKey = nil
+    }
+
+    /// 场景回到前台时刷新一次快照；后台阶段保活继续维持会话。
+    func handle(scenePhase: ScenePhase) {
+        switch scenePhase {
+        case .active:
+            monitor.refreshNow()
+        case .background, .inactive:
+            break
+        @unknown default:
+            break
+        }
+    }
+
+    // MARK: - 设置页动作
+
+    /// 重新匹配：剔除本地缓存后强制走网络，覆盖曲库更新或上次误匹配。
+    func refreshMatch() {
+        guard let snapshot = monitor.snapshot, !snapshot.isEmpty else { return }
+        provider.removeCached(query: makeQuery(snapshot))
+        lastTrackKey = nil
+        lastState = nil
+        Task { await loadLyrics(for: snapshot) }
+    }
+
+    /// 手动粘贴 LRC 或纯文本，覆盖当前歌曲的缓存槽位。
+    func pasteLyrics(_ text: String) {
+        guard let snapshot = monitor.snapshot, !snapshot.isEmpty else { return }
+        var manual = LRCParser.parse(text)
+        manual.source = .manual
+        provider.saveManual(lyrics: manual, query: makeQuery(snapshot))
+        lyrics = manual
+        lastLyricsFingerprint = fingerprint(manual)
+        providerStatus = "已使用手动粘贴歌词"
+        guard isActive else { return }
+        Task { await push(snapshot: snapshot, lyrics: manual, now: Date()) }
+    }
+
+    /// 清空全部歌词缓存。
+    func clearCache() {
+        provider.clearCache()
+        refreshCachedCount()
+        providerStatus = "缓存已清空"
+    }
+
+    /// 切换风格：写入 App Group 并立刻更新正在进行的活动。
+    func selectTheme(_ theme: IslandTheme) {
+        self.theme = theme
+        groupDefaults?.set(theme.rawValue, forKey: MusicIslandConfig.themeDefaultsKey)
+        guard isActive, let snapshot = monitor.snapshot, let lyrics else { return }
+        Task { await push(snapshot: snapshot, lyrics: lyrics, now: Date()) }
+    }
+
+    // MARK: - 轮询与决策
+
+    private func startTicking() {
+        tickTask = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.tickOnce()
+                try? await Task.sleep(nanoseconds: 500_000_000)
+            }
+        }
+    }
+
+    private func tickOnce() {
+        guard let snapshot = monitor.snapshot, !snapshot.isEmpty else { return }
+        let key = snapshot.cacheKey
+
+        // 歌词加载与活动开启解耦：只要拿到快照就按 cacheKey 变化拉歌词，
+        // 供首页歌词预览与画廊使用；Live Activity 的推送仍由 isActive 约束。
+        if key != lastTrackKey {
+            lastTrackKey = key
+            Task { await loadLyrics(for: snapshot) }
+        }
+
+        guard isActive, let current = lyrics else { return }
+        guard shouldPush(snapshot: snapshot, lyrics: current, now: Date()) else { return }
+        Task { await push(snapshot: snapshot, lyrics: current, now: Date()) }
+    }
+
+    /// 五条推送触发条件，任一命中即返回 true；都不命中本次不推送。
+    private func shouldPush(
+        snapshot: TrackSnapshot,
+        lyrics: SyncedLyrics,
+        now: Date
+    ) -> Bool {
+        guard let state = lastState else { return true }
+
+        if snapshot.isPlaying != lastIsPlaying {
+            return true
+        }
+        let drift = abs(snapshot.elapsed - state.elapsed(at: now))
+        if drift > 2.0 {
+            return true
+        }
+        if let index = state.windowIndex(at: now),
+           index >= LyricWindowBuilder.refreshThreshold {
+            return true
+        }
+        if fingerprint(lyrics) != lastLyricsFingerprint {
+            return true
+        }
+        if state.theme != theme {
+            return true
+        }
+        return false
+    }
+
+    private func push(
+        snapshot: TrackSnapshot,
+        lyrics: SyncedLyrics,
+        now: Date
+    ) async {
+        // 防重入：上一次推送尚未完成时，本次决策结果丢弃，等下一个 tick 再评估。
+        guard !isPushing else { return }
+        isPushing = true
+        defer { isPushing = false }
+
+        let state = makeState(snapshot: snapshot, lyrics: lyrics, now: now)
+
+        if currentActivityTrackKey != snapshot.cacheKey {
+            await activityController.end()
+            await activityController.start(trackKey: snapshot.cacheKey, state: state)
+            currentActivityTrackKey = snapshot.cacheKey
+        } else {
+            await activityController.update(state: state)
+        }
+
+        lastState = state
+        lastIsPlaying = snapshot.isPlaying
+    }
+
+    // MARK: - 歌词加载
+
+    private func loadLyrics(for snapshot: TrackSnapshot) async {
+        providerStatus = "匹配中…"
+        let query = makeQuery(snapshot)
+        do {
+            let matched = try await provider.fetch(query: query)
+            lyrics = matched
+            lastLyricsFingerprint = fingerprint(matched)
+            if matched.isSynced && !matched.lines.isEmpty {
+                providerStatus = "已匹配逐行歌词 · \(matched.lines.count) 行"
+            } else {
+                providerStatus = "纯文本歌词 · 无法跟随"
+            }
+            refreshCachedCount()
+
+            // 活动推送统一走 push 通道（受 isPushing 防重入保护），不在此直连 Activity。
+            guard isActive else { return }
+            await push(snapshot: snapshot, lyrics: matched, now: Date())
+        } catch {
+            lyrics = SyncedLyrics.placeholder
+            lastLyricsFingerprint = fingerprint(.placeholder)
+            providerStatus = error.localizedDescription
+        }
+    }
+
+    // MARK: - 状态组装
+
+    private func makeState(
+        snapshot: TrackSnapshot,
+        lyrics: SyncedLyrics,
+        now: Date
+    ) -> LyricsActivityAttributes.ContentState {
+        let artworkFileName = ArtworkStore.save(
+            jpegData: snapshot.artworkData,
+            trackKey: snapshot.cacheKey
+        )
+        let built = LyricWindowBuilder.build(
+            lyrics: lyrics,
+            elapsed: snapshot.elapsed,
+            now: now
+        )
+        return LyricsActivityAttributes.ContentState(
+            title: snapshot.title,
+            artist: snapshot.artist,
+            artworkFileName: artworkFileName,
+            isPlaying: snapshot.isPlaying,
+            theme: theme,
+            duration: snapshot.duration,
+            anchorElapsed: snapshot.elapsed,
+            anchorDate: now,
+            window: built.window,
+            firstLineIndex: built.firstIndex,
+            hasSyncedLyrics: lyrics.isSynced && !lyrics.lines.isEmpty
+        )
+    }
+
+    // MARK: - 工具
+
+    private func makeQuery(_ snapshot: TrackSnapshot) -> LyricsQuery {
+        LyricsQuery(
+            title: snapshot.title,
+            artist: snapshot.artist,
+            album: snapshot.album,
+            duration: snapshot.duration
+        )
+    }
+
+    private func refreshCachedCount() {
+        cachedSongCount = provider.cachedSongCount()
+    }
+
+    /// 歌词指纹：来源、行数、首行文本、偏移、纯文本任一变化即视为新歌词。
+    private func fingerprint(_ lyrics: SyncedLyrics) -> String {
+        let first = lyrics.lines.first?.text ?? ""
+        let plain = lyrics.plainText ?? ""
+        return "\(lyrics.source.rawValue)|\(lyrics.lines.count)|\(first)|\(lyrics.offset)|\(plain)"
+    }
+}
