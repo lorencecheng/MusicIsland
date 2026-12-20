@@ -30,6 +30,8 @@
 	</array>
 	<key>NSAppleMusicUsageDescription</key>
 	<string>MusicIsland 需要读取系统音乐 App 的正在播放信息，用于在灵动岛与锁屏展示对应歌词。</string>
+	<key>UIUserInterfaceStyle</key>
+	<string>Light</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 </dict>
