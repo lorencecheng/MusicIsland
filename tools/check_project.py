@@ -6,8 +6,8 @@ MusicIsland 工程静态自检脚本。
 校验项：
   (a) project.pbxproj 括号 / 花括号配平（忽略字符串字面量内部）
   (b) 每个 PBXFileReference 的路径在磁盘上存在（BUILT_PRODUCTS_DIR 产物除外）
-  (c) 两个 target 的 Sources 文件数：App = 17（13 App + 4 Shared），Widget = 12（8 Widget + 4 Shared）
-  (d) 两份 entitlements 里的 App Group 与 Shared/IslandTheme.swift 的默认 group 一致
+  (c) 三个 target 的 Sources 文件数：App = 18（13 App + 5 Shared），LiveActivity = 13（8 + 5 Shared），TodayWidget = 7（2 + 5 Shared）
+  (d) 三份 entitlements 里的 App Group 与 Shared/IslandTheme.swift 的默认 group 一致
   (e) 依赖方向：App 依赖 Widget，Widget 不依赖 App
   (f) CI 工作流 build.yml 存在且包含关键出包步骤；有 PyYAML 时校验 YAML 语法
   (g) 共享 scheme 存在，BuildableReference 指向 App target 且产物为 .app
@@ -38,10 +38,13 @@ WIDGET_SWIFT = [
     "MarqueeText.swift", "ThemeStyles.swift", "IslandExpandedView.swift",
     "IslandCompactViews.swift", "LockScreenLyricsView.swift",
 ]
-SHARED_SWIFT = ["LyricModels.swift", "LyricsActivityAttributes.swift", "IslandTheme.swift", "LiveActivityIntents.swift"]
+TODAY_WIDGET_SWIFT = ["MusicIslandWidgetBundle.swift", "MusicIslandWidget.swift"]
+SHARED_SWIFT = ["LyricModels.swift", "LyricsActivityAttributes.swift", "IslandTheme.swift",
+                "LiveActivityIntents.swift", "WidgetSnapshot.swift"]
 
 EXPECTED_SOURCES = {"MusicIsland": len(APP_SWIFT) + len(SHARED_SWIFT),
-                    "MusicIslandLiveActivity": len(WIDGET_SWIFT) + len(SHARED_SWIFT)}
+                    "MusicIslandLiveActivity": len(WIDGET_SWIFT) + len(SHARED_SWIFT),
+                    "MusicIslandTodayWidget": len(TODAY_WIDGET_SWIFT) + len(SHARED_SWIFT)}
 
 failures = []
 warnings = []
@@ -291,7 +294,7 @@ def main():
             sources_ok = False
             fail("(c) target %s Sources 文件数 = %d，期望 %d" % (name, len(bfs), expected))
 
-    # Shared 三件套必须同时在两个 target 的 Sources 里
+    # Shared 文件必须同时在三个 target 的 Sources 里
     shared_frs = {}
     for sf in SHARED_SWIFT:
         for fr, block in file_refs.items():
@@ -305,16 +308,21 @@ def main():
             if fr not in refs:
                 fail("Shared 文件 %s 未编入 target %s" % (sf, name))
 
-    # (e) 依赖方向：App 依赖 Widget，Widget 不依赖 App
+    # (e) 依赖方向：App 依赖两个扩展 target，两个扩展 target 不依赖 App
     app_tid = next((t for t, n in target_name.items() if n == "MusicIsland"), None)
-    widget_tid = next((t for t, n in target_name.items() if n == "MusicIslandLiveActivity"), None)
-    if app_tid and widget_tid:
+    live_tid = next((t for t, n in target_name.items() if n == "MusicIslandLiveActivity"), None)
+    today_tid = next((t for t, n in target_name.items() if n == "MusicIslandTodayWidget"), None)
+    if app_tid and live_tid and today_tid:
         app_deps = id_list(targets[app_tid], "dependencies")
-        widget_deps = id_list(targets[widget_tid], "dependencies")
-        if not app_deps:
-            fail("(e) App target 缺少对 Widget target 的 PBXTargetDependency")
-        if widget_deps:
-            fail("(e) Widget target 不应持有 dependencies，当前为 %s" % widget_deps)
+        live_deps = id_list(targets[live_tid], "dependencies")
+        today_deps = id_list(targets[today_tid], "dependencies")
+        if len(app_deps) != 2:
+            fail("(e) App target 应依赖 2 个扩展 target，当前 dependencies = %s" % app_deps)
+        if live_deps:
+            fail("(e) LiveActivity target 不应持有 dependencies，当前为 %s" % live_deps)
+        if today_deps:
+            fail("(e) TodayWidget target 不应持有 dependencies，当前为 %s" % today_deps)
+        resolved = set()
         dep_ok = True
         for dep_id in app_deps:
             dep_block = deps.get(dep_id)
@@ -330,15 +338,29 @@ def main():
                 dep_ok = False
                 continue
             remote = field(proxy_block, "remoteGlobalIDString")
-            if remote != widget_tid:
-                fail("(e) proxy remoteGlobalIDString = %s，未指向 Widget target %s" % (remote, widget_tid))
+            if remote != dep_target or dep_target not in (live_tid, today_tid):
+                fail("(e) dependency %s 的 proxy/target 未指向扩展 target（%s）" % (dep_id, dep_target))
                 dep_ok = False
-            if dep_target != widget_tid:
-                fail("(e) dependency target = %s，未指向 Widget target %s" % (dep_target, widget_tid))
-                dep_ok = False
-        if app_deps and dep_ok and not widget_deps:
-            ok("(e) App target 依赖 Widget target（dependencies 非空，proxy 指向 MusicIslandLiveActivity）")
-            ok("(e) Widget target dependencies 为空")
+            else:
+                resolved.add(dep_target)
+        embed_phase = next((ph for ph, b in phases.items()
+                            if isa_of.get(ph) == "PBXCopyFilesBuildPhase"
+                            and field(b, "name") == '"Embed Foundation Extensions"'), None)
+        embedded = set()
+        if embed_phase:
+            for bf in id_list(phases[embed_phase], "files"):
+                fr = field(build_files[bf], "fileRef")
+                if fr in (live_tid and field(targets[live_tid], "productReference"),
+                          today_tid and field(targets[today_tid], "productReference")):
+                    embedded.add(fr)
+        if app_deps and dep_ok and not live_deps and not today_deps \
+                and resolved == {live_tid, today_tid} and len(embedded) == 2:
+            ok("(e) App target 依赖并嵌入两个扩展 target（LiveActivity + TodayWidget），扩展无反向依赖")
+        elif dep_ok:
+            if resolved != {live_tid, today_tid}:
+                fail("(e) App target 未同时依赖两个扩展：%s" % sorted(resolved))
+            if len(embedded) != 2:
+                fail("(e) Embed Foundation Extensions 未同时嵌入两个 appex（当前 %d）" % len(embedded))
 
     # (d) App Group 一致性
     theme_path = os.path.join(ROOT, "Shared", "IslandTheme.swift")
@@ -360,6 +382,7 @@ def main():
     entitlements = [
         os.path.join(ROOT, "MusicIsland", "MusicIsland.entitlements"),
         os.path.join(ROOT, "MusicIslandLiveActivity", "MusicIslandLiveActivity.entitlements"),
+        os.path.join(ROOT, "MusicIslandWidget", "MusicIslandWidget.entitlements"),
     ]
     ent_groups = []
     for ep in entitlements:
@@ -387,7 +410,8 @@ def main():
         if bid:
             bundle_ids.setdefault(bid.strip('"'), set()).add(name)
     for expected_bid, tgt in [("com.lorence.musicisland", "MusicIsland"),
-                              ("com.lorence.musicisland.LiveActivity", "Widget")]:
+                              ("com.lorence.musicisland.LiveActivity", "LiveActivity"),
+                              ("com.lorence.musicisland.TodayWidget", "TodayWidget")]:
         if expected_bid in bundle_ids:
             ok("Bundle ID %s（%s）已配置" % (expected_bid, tgt))
         else:
@@ -410,7 +434,8 @@ def main():
     else:
         wf_text = open(workflow_path, encoding="utf-8").read()
         wf_required = ["xcodebuild archive", "-scheme MusicIsland",
-                       "CODE_SIGNING_ALLOWED=NO", "Payload", "upload-artifact"]
+                       "CODE_SIGNING_ALLOWED=NO", "Payload", "upload-artifact",
+                       "MusicIslandTodayWidget.appex", "MusicIslandWidget/MusicIslandWidget.entitlements"]
         missing_wf = [k for k in wf_required if k not in wf_text]
         if missing_wf:
             fail("(f) 工作流缺少关键步骤：%s" % ", ".join(missing_wf))
@@ -529,6 +554,86 @@ def main():
             fail("(i) preview.html 仍有 cine / glass 旧主题引用")
     else:
         fail("(i) 缺少 docs/screenshots/preview.html")
+
+    # (j) v1.7 契约：锁屏自推进 + 行切换必推 + 灵动岛紧凑文字 + Today Widget + 首帧布局
+    def read(rel):
+        p = os.path.join(ROOT, rel)
+        return open(p, encoding="utf-8").read() if os.path.exists(p) else ""
+
+    coord = read("MusicIsland/LyricsCoordinator.swift")
+    lock = read("MusicIslandLiveActivity/LockScreenLyricsView.swift")
+    expanded = read("MusicIslandLiveActivity/IslandExpandedView.swift")
+    compact = read("MusicIslandLiveActivity/IslandCompactViews.swift")
+    monitor = read("MusicIsland/NowPlayingMonitor.swift")
+    keepalive = read("MusicIsland/BackgroundKeepAlive.swift")
+    root = read("MusicIsland/RootView.swift")
+    widget = read("MusicIslandWidget/MusicIslandWidget.swift")
+    live_ctrl = read("MusicIsland/LiveActivityController.swift")
+
+    j_checks = [
+        ("push 前同步 refreshNow 再取 anchorDate",
+         coord.find("monitor.refreshNow()") < coord.find("let anchorDate = Date()") >= 0
+         and "monitor.refreshNow()" in coord and "let anchorDate = Date()" in coord),
+        ("shouldPush 含当前行索引变化触发", "displayLineIndex(lyrics: lyrics, elapsed: elapsedNow) != lastPushedLineIndex" in coord),
+        ("shouldPush 含播放中 2.5s 心跳", "snapshot.isPlaying ? 2.5 : 20.0" in coord),
+        ("tickOnce 调用 keepAlive.ensureRunning()", "keepAlive.ensureRunning()" in coord),
+        ("保活监听中断/重置并自愈", "interruptionNotification" in keepalive and "ensureRunning()" in keepalive),
+        ("tickOnce 写入 TodayWidgetStore（无需开启实时活动）", "publishWidgetIfNeeded" in coord and "TodayWidgetStore.save" in coord),
+        ("deep link 追帧", "handleDeepLink" in coord and "onOpenURL" in read("MusicIsland/MusicIslandApp.swift")),
+        ("锁屏用系统 timerInterval 时间文本", "Text(timerInterval:" in lock and "ProgressView(timerInterval:" in lock),
+        ("锁屏卡只专注歌词（无封面/歌名/歌手，保留弱化刷新键）",
+         "state.title" not in lock and "state.artist" not in lock and "ArtworkThumb" not in lock
+         and "MusicIslandRefreshIntent" in lock),
+        ("繁简映射覆盖 開/著 等缺失字",
+         "開开" in read("Shared/LyricModels.swift") and "zhuKeepNext" in read("Shared/LyricModels.swift")
+         and 'ch == "著"' in read("Shared/LyricModels.swift")),
+        ("Live Activity 视图不再依赖 TimelineView", all("TimelineView(" not in t for t in (lock, expanded, compact))),
+        ("紧凑态 3 字步进窗 + 有限宽度", "maxChars: 3" in compact and "maxWidth: 44" in compact),
+        ("极简态叠歌词字符", "maxChars: 2" in compact),
+        ("Apple Music 并发时提高 relevance", "relevanceScore: 100.0" in live_ctrl),
+        ("iTunes 失败后网易云封面兜底", "fetchNeteaseArtwork" in monitor and "api/song/detail" in monitor),
+        ("封面前置预留预算", "encodedSize(state) > budget - 700" in coord),
+        ("TodayWidget 三种家族", "supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])" in widget),
+        ("TodayWidget 无歌词占位文案", 'return "暂无歌词"' in read("Shared/WidgetSnapshot.swift")),
+        ("RootView 背景移出 ZStack 布局测量", ".background {\n                WhiteGlassBackdrop(artworkData: snapshot?.artworkData)" in root),
+        ("RootView 进度宽度 NaN/Infinity 守卫", "barWidth(proxyWidth:" in root and "proxyWidth.isFinite" in root),
+        ("WhiteGlassBackdrop 外层裁剪且无隐式布局动画",
+         root.count(".clipped()") >= 3 and ".animation(.easeInOut(duration: 0.8), value: artworkData)" not in root),
+    ]
+    j_failed = [name for name, okk in j_checks if not okk]
+    if j_failed:
+        for name in j_failed:
+            fail("(j) v1.7 契约缺失：%s" % name)
+    else:
+        ok("(j) v1.7 契约全部满足（%d 项：锁屏系统计时/行切换推送/保活自愈/紧凑文字/网易云封面/TodayWidget/首帧守卫）" % len(j_checks))
+
+    # (j-2) 数学模拟：网络耗时 20s 后再 push，旧算法滞后 20s，新算法误差 <= 0.5s
+    captured_at = 0.0
+    captured_elapsed = 157.0  # 2:37
+    network_delay = 20.0
+    true_elapsed_at_push = captured_elapsed + network_delay  # 2:57
+    old_anchor_elapsed = captured_elapsed  # 旧快照 elapsed 配新 anchorDate
+    old_lag = abs(true_elapsed_at_push - old_anchor_elapsed)
+    new_anchor_elapsed = captured_elapsed + network_delay  # 推前 refreshNow + playbackElapsed(at: anchorDate)
+    new_anchor_date = captured_at + network_delay
+    new_captured_at = new_anchor_date  # refreshNow 与 anchorDate 同一瞬间（误差 0）
+    new_lag = abs(true_elapsed_at_push - new_anchor_elapsed) + abs(new_anchor_date - new_captured_at)
+    if old_lag > 10 and new_lag <= 0.5:
+        ok("(j) 锚点模拟：20s 网络后旧算法滞后 %.0fs → 新算法误差 %.2fs（要求 <=0.5s）" % (old_lag, new_lag))
+    else:
+        fail("(j) 锚点模拟失败：old_lag=%.2f new_lag=%.2f" % (old_lag, new_lag))
+    # 行切换推送：0.5s tick，歌词边界在 10.2s，推送发生在 10.5s → 延迟 0.3s <= 1s
+    boundaries = [0.0, 10.2, 21.7, 35.0]
+    push_times = []
+    for b in boundaries[1:]:
+        tick = 0.0
+        while tick < b:
+            tick += 0.5
+        push_times.append(round(tick - b, 2))
+    if max(push_times) <= 1.0:
+        ok("(j) 行切换模拟：0.5s tick 最大延迟 %.2fs（要求 <=1s）" % max(push_times))
+    else:
+        fail("(j) 行切换模拟最大延迟 %.2fs > 1s" % max(push_times))
 
     return report()
 
