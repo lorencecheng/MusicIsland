@@ -20,9 +20,14 @@ struct LyricsLiveActivity: Widget {
 
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LyricsActivityAttributes.self) { context in
-            LockScreenLyricsView(state: context.state)
-                .activityBackgroundTint(Color.white.opacity(0.20))
-                .activitySystemActionForegroundColor(IslandColors.accent)
+            // v1.7：歌词行由 TimelineView 的 context.date 实时推导（点亮即按当前时刻选行），
+            // 进度/时间仍由系统 Text(timerInterval:) / ProgressView(timerInterval:) 自走；
+            // 两者互补：即使系统未调度 TimelineView，App 的逐句/2.5s 心跳推送也会更新锚点。
+            TimelineView(.periodic(from: Date(), by: 0.5)) { timeline in
+                LockScreenLyricsView(state: context.state, currentDateOverride: timeline.date)
+            }
+            .activityBackgroundTint(Color.white.opacity(0.20))
+            .activitySystemActionForegroundColor(IslandColors.accent)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
