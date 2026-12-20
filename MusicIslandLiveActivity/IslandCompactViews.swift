@@ -17,20 +17,52 @@ import SwiftUI
 struct IslandCompactLeading: View {
 
     let state: LyricsActivityAttributes.ContentState
+    /// 受限宽度（双活动并存 / 横屏）时由自适应包装层压到 2 字 / 30pt。
+    var maxChars: Int = 3
+    var maxWidth: CGFloat = 44
 
     var body: some View {
         // v1.7：灵动岛紧凑区左侧可用宽度只有约 36–44pt，7 个字（≈95pt）会被系统裁掉；
         // 改成 3 字步进窗 + 紧凑宽度上限，确保不展开时也能看到当前句在滚动。
         // TimelineView 用 context.date 本地步进；App 心跳推送会兜底刷新。
         TimelineView(.periodic(from: Date(), by: 0.5)) { timeline in
-            Text(LyricTimeline.compactSnippet(state: state, at: timeline.date, maxChars: 3))
+            Text(LyricTimeline.compactSnippet(state: state, at: timeline.date, maxChars: maxChars))
                 .font(Typography.onBlack(size: 13, weight: .semibold))
                 .foregroundColor(Color.white.opacity(0.96))
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .minimumScaleFactor(0.72)
-                .frame(maxWidth: 44, alignment: .leading)
+                .frame(maxWidth: maxWidth, alignment: .leading)
         }
+    }
+}
+
+// MARK: - iOS 26+ 受限宽度自适应（双 Live Activity 并存 / 横屏时系统压缩岛宽）
+
+/// Apple「Displaying live data with Live Activities」：新机型可同时显示两个实时活动，
+/// 其余机型两个都极简化；受限宽度环境值 isDynamicIslandLimitedInWidth 为真时
+/// 必须主动压字数与封面尺寸，否则文字会被系统裁没（build-127 真机「只有封面没歌词」的成因之一）。
+@available(iOS 26.0, *)
+struct IslandAdaptiveLeading: View {
+    let state: LyricsActivityAttributes.ContentState
+    @Environment(\.isDynamicIslandLimitedInWidth) private var limitedWidth
+
+    var body: some View {
+        IslandCompactLeading(
+            state: state,
+            maxChars: limitedWidth ? 2 : 3,
+            maxWidth: limitedWidth ? 30 : 44
+        )
+    }
+}
+
+@available(iOS 26.0, *)
+struct IslandAdaptiveTrailing: View {
+    let state: LyricsActivityAttributes.ContentState
+    @Environment(\.isDynamicIslandLimitedInWidth) private var limitedWidth
+
+    var body: some View {
+        ArtworkThumb(state: state, size: limitedWidth ? 22 : 26, cornerRadius: limitedWidth ? 7 : 8)
     }
 }
 
