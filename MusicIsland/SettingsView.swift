@@ -14,6 +14,7 @@ struct SettingsView: View {
     @Bindable var coordinator: LyricsCoordinator
 
     @State private var isPastePresented = false
+    @State private var isCarModePresented = false
     @State private var pasteText = ""
 
     private var hasSnapshot: Bool {
@@ -27,6 +28,13 @@ struct SettingsView: View {
                     .tint(AppPalette.accent)
                 Toggle("后台保活", isOn: $coordinator.keepAliveEnabled)
                     .tint(AppPalette.accent)
+                Toggle("歌词翻译（译文副行）", isOn: $coordinator.translationEnabled)
+                    .tint(AppPalette.accent)
+                Button {
+                    isCarModePresented = true
+                } label: {
+                    SettingsRowLabel(title: "车载模式（横屏大字）", symbol: "car.fill")
+                }
                 Text("实验性：保活用于后台持续同步歌词，App Store 审核存在风险。")
                     .font(.system(size: 12))
                     .foregroundColor(AppPalette.secondary)
@@ -92,6 +100,9 @@ struct SettingsView: View {
         .preferredColorScheme(.light)
         .sheet(isPresented: $isPastePresented) {
             pasteSheet
+        }
+        .fullScreenCover(isPresented: $isCarModePresented) {
+            CarModeView(coordinator: coordinator)
         }
     }
 
