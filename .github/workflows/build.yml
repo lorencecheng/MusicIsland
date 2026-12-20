@@ -84,6 +84,7 @@ jobs:
               "MusicIsland.xcodeproj/project.pbxproj",
               "MusicIsland/MusicIsland.entitlements",
               "MusicIslandLiveActivity/MusicIslandLiveActivity.entitlements",
+              "MusicIslandWidget/MusicIslandWidget.entitlements",
               "Shared/IslandTheme.swift",
           ]
           for f in files:
@@ -125,6 +126,12 @@ jobs:
           APPEX="$APP_PATH/PlugIns/MusicIslandLiveActivity.appex"
           if [ ! -d "$APPEX" ]; then
             echo "::error::Live Activity 扩展未嵌入 App 包，PlugIns 目录内容："
+            find "$APP_PATH/PlugIns" -maxdepth 3 -print 2>/dev/null || true
+            exit 1
+          fi
+          WIDGET_APPEX="$APP_PATH/PlugIns/MusicIslandTodayWidget.appex"
+          if [ ! -d "$WIDGET_APPEX" ]; then
+            echo "::error::负一屏小组件扩展未嵌入 App 包，PlugIns 目录内容："
             find "$APP_PATH/PlugIns" -maxdepth 3 -print 2>/dev/null || true
             exit 1
           fi
