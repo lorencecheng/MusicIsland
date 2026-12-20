@@ -261,14 +261,16 @@ struct RootView: View {
             .preferredColorScheme(.light)
             .sensoryFeedback(.selection, trigger: coordinator.lyricOffset)
             .sensoryFeedback(.success, trigger: coordinator.isActive)
-            .sheet(isPresented: $showOnboarding) {
+            .sheet(isPresented: $showOnboarding, onDismiss: {
+                UserDefaults(suiteName: MusicIslandConfig.appGroupID)?
+                    .set(true, forKey: OnboardingView.shownKey)
+            }) {
                 OnboardingView()
             }
             .onAppear {
                 let defaults = UserDefaults(suiteName: MusicIslandConfig.appGroupID)
                 if defaults?.bool(forKey: OnboardingView.shownKey) != true {
                     showOnboarding = true
-                    defaults?.set(true, forKey: OnboardingView.shownKey)
                 }
             }
         }
