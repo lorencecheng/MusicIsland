@@ -957,16 +957,11 @@ final class LRCLIBClient: LyricsProvider, Sendable {
     }
 
     private func simplified(_ raw: String) -> String {
-        applyTransform(raw, "Traditional-Simplified")
+        ChineseScriptConverter.simplified(raw)
     }
 
     private func traditional(_ raw: String) -> String {
-        applyTransform(raw, "Simplified-Traditional")
-    }
-
-    /// ICU 繁简转换（纯本地，无网络依赖）。
-    private func applyTransform(_ raw: String, _ transform: String) -> String {
-        raw.applyingTransform(StringTransform(transform), reverse: false) ?? raw
+        ChineseScriptConverter.traditional(raw)
     }
 
     // MARK: - 结果组装（/api/get）
