@@ -60,6 +60,7 @@ V17_BLOCKS = [
     ("v17-widget-small", "v17-widget-small.png"),
     ("v17-widget-medium", "v17-widget-medium.png"),
     ("v17-widget-accessory", "v17-widget-accessory.png"),
+    ("v17-settings", "v17-settings.png"),
 ]
 
 # 已下线风格的旧截图残留（存在即删除，校验 (h) 不允许残留）。
