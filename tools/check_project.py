@@ -137,7 +137,7 @@ def parse_objects(clean):
     """
     objects = {}
     pos = 0
-    def_re = re.compile(r"([0-9a-f]{24})\s*=\s*\{")
+    def_re = re.compile(r"([0-9a-f]{24})\s*=\s*{")
     while True:
         m = def_re.search(clean, pos)
         if not m:
@@ -589,7 +589,7 @@ def main():
          and "MusicIslandRefreshIntent" in lock),
         ("繁简映射覆盖 開/著 等缺失字",
          "開开" in read("Shared/LyricModels.swift") and "zhuKeepNext" in read("Shared/LyricModels.swift")
-         and "ch == \"著\"" in read("Shared/LyricModels.swift")),
+         and 'ch == "著"' in read("Shared/LyricModels.swift")),
         ("Live Activity 视图保留 TimelineView(context.date) 本地推导 + 系统 timer 互补",
          "TimelineView(" in live_activity and "currentDateOverride: timeline.date" in live_activity
          and "TimelineView(" in expanded and "TimelineView(" in compact
@@ -607,10 +607,13 @@ def main():
         ("RootView 进度宽度 NaN/Infinity 守卫", "barWidth(proxyWidth:" in root and "proxyWidth.isFinite" in root),
         ("WhiteGlassBackdrop 外层裁剪且无隐式布局动画",
          root.count(".clipped()") >= 3 and ".animation(.easeInOut(duration: 0.8), value: artworkData)" not in root),
-        ("灵动岛受限宽度适配（iOS 27 isDynamicIslandLimitedInWidth，条件编译）",
+        ("灵动岛受限宽度适配（iOS 27 isDynamicIslandLimitedInWidth，SDK 门控条件编译）",
          "isDynamicIslandLimitedInWidth" in compact and "IslandAdaptiveLeading" in live_activity
          and "IslandAdaptiveTrailing" in live_activity and "#available(iOS 27.0, *)" in live_activity
-         and "compiler(>=6.3)" in live_activity and "@available(iOS 27.0, *)" in compact),
+         and "MUSICISLAND_IOS27_SDK" in live_activity and "MUSICISLAND_IOS27_SDK" in compact
+         and "@available(iOS 27.0, *)" in compact),
+        ("iOS 27 环境键不得用 compiler 版本门控（须 SDK 门控，防 iOS 26 SDK 编译失败）",
+         "compiler(>=6.3)" not in compact and "compiler(>=6.3)" not in live_activity),
         ("锁屏深色模式优雅降级（colorScheme → 深底白字玻璃）",
          "colorScheme" in lock and "isDark" in lock and "isDark" in theme_styles),
         ("锁屏动态字体（UIFontMetrics，上限 1.6×）",
