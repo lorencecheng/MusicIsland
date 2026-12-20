@@ -135,9 +135,9 @@ public struct WindowLine: Codable, Hashable, Identifiable, Sendable {
 public enum LyricWindowBuilder {
 
     /// 单个窗口包含的最大行数。v1.4：8 → 48。窗口按「当前行前一行 → 歌曲结束」截取，
-    /// 常见歌曲整首剩余歌词（约 20–40 行）能一次装下，Widget 仅凭 ContentState 即可本地推导到歌尾，
-    /// 即使 App 被系统挂起、Audio 保活被掐断，锁屏 / 灵动岛的歌词仍与歌曲同步走完整首。
-    /// 整包体积由 App 侧 4KB 守卫控制（超限先丢内嵌封面、再从窗口尾部收缩）。
+/// 常见歌曲整首剩余歌词（约 20–40 行）能一次装下，Widget 仅凭 ContentState 即可本地推导到歌尾，
+/// 即使 App 被系统挂起、Audio 保活被掐断，锁屏 / 灵动岛的歌词仍与歌曲同步走完整首。
+/// 整包体积由 App 侧 4KB 守卫控制（超限先丢内嵌封面、再从窗口尾部收缩）。
     public static let windowSize = 48
     /// 窗口将尽阈值：当前行推进到窗口末段（且至少越过该下标）才触发一次重建。
     /// 窗口通常已覆盖到歌尾，整首歌几乎不再需要中途推送；只有超长歌词（>48 行）才会续窗。
