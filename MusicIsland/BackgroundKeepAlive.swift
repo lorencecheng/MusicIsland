@@ -19,6 +19,7 @@ final class BackgroundKeepAlive {
 
     private let defaults: UserDefaults
     private var player: AVAudioPlayer?
+    private nonisolated(unsafe) var observers: [NSObjectProtocol] = []
 
     /// 是否启用保活；默认开。开关写入持久化，下次启动沿用。
     var isEnabled: Bool {
@@ -34,6 +35,56 @@ final class BackgroundKeepAlive {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.isEnabled = defaults.object(forKey: Self.enabledKey) as? Bool ?? true
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] note in
+            Task { @MainActor [weak self] in
+                self?.handleInterruption(note)
+            }
+        })
+        observers.append(center.addObserver(
+            forName: AVAudioSession.mediaServicesWereResetNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.player = nil
+                self?.isRunning = false
+                self?.start()
+            }
+        })
+    }
+
+    deinit {
+        for token in observers {
+            NotificationCenter.default.removeObserver(token)
+        }
+    }
+
+    /// 每次 tick 调用：会话/播放器若被系统挂起或中断，立即自愈重启。
+    func ensureRunning() {
+        guard isEnabled else { return }
+        if player?.isPlaying != true || !isRunning {
+            start()
+        }
+    }
+
+    private func handleInterruption(_ note: Notification) {
+        guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+        switch type {
+        case .began:
+            player?.pause()
+            isRunning = false
+        case .ended:
+            // 中断结束（来电/闹钟/Siri 等）后恢复静音循环，避免保活永久失效。
+            start()
+        @unknown default:
+            break
+        }
     }
 
     /// 开启保活：激活会话并启动静音循环。
@@ -78,9 +129,12 @@ final class BackgroundKeepAlive {
         do {
             let player = try AVAudioPlayer(contentsOf: url)
             player.numberOfLoops = -1
-            player.volume = 0
+            // 全零 PCM 数据本身就是静音；volume 用 1.0 让系统确认音频确实在输出，
+            // 避免 volume=0 被系统视作「未发声」而提前挂起后台音频会话。
+            player.volume = 1.0
             player.prepareToPlay()
             player.play()
+            player.currentTime = 0
             self.player = player
             isRunning = true
         } catch {
