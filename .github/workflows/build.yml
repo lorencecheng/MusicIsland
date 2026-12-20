@@ -56,22 +56,23 @@ jobs:
         # 仓库走文本通道，二进制 PNG 不入库；在 macOS runner 上用 tools/generate_icon.py 现画 1024×1024 图标。
         run: python3 tools/generate_icon.py MusicIsland/Assets.xcassets/AppIcon.appiconset/icon-1024.png
 
-      - name: 选择最新 Xcode（优先 iOS 27 SDK）
-        # isDynamicIslandLimitedInWidth 为 iOS 27.0+ API，需 iOS 27 SDK（Xcode 27 / Swift 6.3）才能编入；
-        # 动态挑选 runner 上 SDK 主版本最高的 Xcode；若仅有 iOS 26 SDK，条件编译自动回退，不阻断出包。
+      - name: 选择 Xcode（SDK 版本最高者，验证可用 26.6 优先）
+        # Run 159 以 Xcode 26.6（iOS 26.5 SDK）成功出包；26.0.1 的 actool 与已装模拟器运行时不匹配会 ARCHIVE FAILED。
+        # 按 iphoneos SDK 完整版本号排序取最高（26.5 > 26.0；若有 iOS 27 SDK 则自然优先），避免误选 26.0.1。
+        # isDynamicIslandLimitedInWidth 为 iOS 27.0+ API，无 iOS 27 SDK 时条件编译自动回退，不阻断出包。
         run: |
           set -euo pipefail
-          BEST=""; BEST_MAJOR=0
+          LIST=""
           for APP in /Applications/Xcode*.app; do
             [ -d "$APP" ] || continue
             DEV="$APP/Contents/Developer"
             SDK=$(DEVELOPER_DIR="$DEV" xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || echo "0")
-            MAJOR=$(echo "$SDK" | cut -d. -f1)
             echo "candidate $APP -> iOS SDK $SDK"
-            if [ "${MAJOR:-0}" -gt "$BEST_MAJOR" ]; then BEST="$APP"; BEST_MAJOR="$MAJOR"; fi
+            LIST="${LIST}${SDK} ${APP}"$'\n'
           done
+          BEST=$(printf '%s' "$LIST" | sort -V | tail -1 | awk '{print $2}')
           if [ -n "$BEST" ]; then
-            echo "selecting $BEST (iOS SDK major $BEST_MAJOR)"
+            echo "selecting $BEST"
             sudo xcode-select -s "$BEST/Contents/Developer"
           fi
           xcodebuild -version
