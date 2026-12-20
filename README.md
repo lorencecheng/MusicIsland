@@ -1,2 +1,136 @@
-# MusicIsland
-MusicIsland — Apple Music 当前播放 → LRCLIB 逐行歌词 → 灵动岛 / 锁屏单行滚动（Live Activity）。胶片沙龙 / 液态玻璃两套风格，v1.3。
+# MusicIsland（v1.3）
+
+读取 Apple Music 当前播放的歌曲，自动从 LRCLIB 匹配逐行歌词，并以 Live Activity（灵动岛 + 锁屏）常驻展示单行滚动的当前句。
+
+## 1. 环境要求
+
+- macOS，Xcode 15 或更高版本；
+- iOS 17.0 及以上**真机**（灵动岛需 iPhone 14 Pro 及以上机型；模拟器无法展示灵动岛，只能查看锁屏卡片）；
+- 零第三方依赖，无需安装 CocoaPods 或 Swift Package；
+- 工程附带 `project.yml`（XcodeGen 描述，与 `project.pbxproj` 等价）：安装 XcodeGen 后在工程根目录执行 `xcodegen generate` 可重建 `.xcodeproj`。
+
+## 2. 工程结构与 Target 说明
+
+```
+MusicIsland/
+├── MusicIsland.xcodeproj/
+│   ├── project.pbxproj
+│   └── xcshareddata/xcschemes/MusicIsland.xcscheme   ← 共享 scheme（CI 命令行构建用）
+├── .github/workflows/build.yml                        ← GitHub Actions 云端出包（未签名 IPA）
+├── project.yml
+├── README.md
+├── docs/
+│   ├── SPEC.md
+│   ├── INSTALL-WITHOUT-MAC.md                          ← 无 Mac 出包 + 手机自签安装指南
+│   └── screenshots/                                     ← 两套风格对比图与单风格截图
+├── tools/
+│   ├── check_project.py                                 ← 工程静态自检
+│   └── render_style_previews.py                         ← 风格截图渲染脚本
+├── Shared/                                  ← 同时编译进两个 target
+│   ├── LyricModels.swift
+│   ├── LyricsActivityAttributes.swift
+│   └── IslandTheme.swift
+├── MusicIsland/                             ← 主 App target
+│   ├── MusicIslandApp.swift
+│   ├── RootView.swift
+│   ├── NowPlayingMonitor.swift
+│   ├── LyricsProvider.swift
+│   ├── LRCLIBClient.swift
+│   ├── LRCParser.swift
+│   ├── LyricsCoordinator.swift
+│   ├── LiveActivityController.swift
+│   ├── BackgroundKeepAlive.swift
+│   ├── ArtworkStore.swift
+│   ├── SettingsView.swift
+│   ├── ThemeGalleryView.swift
+│   ├── Info.plist
+│   ├── MusicIsland.entitlements
+│   └── Assets.xcassets/（AppIcon / AccentColor）
+└── MusicIslandLiveActivity/                 ← Widget Extension target
+    ├── LyricsLiveActivityBundle.swift
+    ├── LyricsLiveActivity.swift
+    ├── LyricTimeline.swift
+    ├── MarqueeText.swift
+    ├── ThemeStyles.swift
+    ├── IslandExpandedView.swift
+    ├── IslandCompactViews.swift
+    ├── LockScreenLyricsView.swift
+    ├── Info.plist
+    └── MusicIslandLiveActivity.entitlements
+```
+
+- **MusicIsland**（`com.apple.product-type.application`，Bundle ID `com.lorence.musicisland`）：主 App，负责读取系统音乐、请求与解析歌词、协调并推送 Live Activity，封面写入 App Group 容器。
+- **MusicIslandLiveActivity**（`com.apple.product-type.app-extension`，Bundle ID `com.lorence.musicisland.LiveActivity`）：WidgetKit 扩展，渲染灵动岛展开态 / 紧凑态三块 / 极简态与锁屏卡片。该目标开启 `SKIP_INSTALL` 与 `APPLICATION_EXTENSION_API_ONLY`，运行时只从 App Group 读封面与状态，不发起网络请求。
+- **Shared**：三个契约文件（数据模型、Activity 属性、风格与常量）同时编入两个 target，保证主 App 预览与 Widget 实际渲染同源。
+- **嵌入关系**：主 App 通过 Target Dependency 依赖 Widget Extension（扩展先构建），再由主 App 的 `Embed Foundation Extensions` 构建阶段（`dstSubfolderSpec = 13`）把 `.appex` 拷入 App 包。
+
+## 3. 签名与 App Group 修改步骤
+
+1. **更换开发团队**：在 Xcode 的 Signing & Capabilities 中，把两个 target 的 Team 选为自己的开发团队（工程内 `DEVELOPMENT_TEAM` 留空、`CODE_SIGN_STYLE = Automatic`，首次运行自动生成描述文件）。
+2. **核对 Bundle ID 与 App Group**：若更换 Bundle ID，需同步修改两个 target 的 `PRODUCT_BUNDLE_IDENTIFIER`；若更换 App Group 名称，必须同时修改两份 `.entitlements` 与 `Shared/IslandTheme.swift` 中的 `defaultAppGroupID`（运行时解析的兜底值，见下注），三者保持一致。
+3. **后台登记能力**：在 Apple Developer 后台为对应 Bundle ID 开通 App Groups 能力，并登记与上一步一致的 group id。
+
+> 运行时解析：实际使用的 App Group id 优先读本 bundle Info.plist 的 `MusicIslandAppGroup`，其次读自签工具写入的 `ALTAppGroups.first`，最后回落到 `Shared/IslandTheme.swift` 的 `defaultAppGroupID`（默认 `group.com.lorence.musicisland`）。
+
+## 4. 运行与验证灵动岛歌词
+
+1. 真机连接电脑，选择 `MusicIsland` scheme，点击 Run 安装到手机。
+2. **先打开系统 Apple Music，播放一首歌曲**。必须先在 Apple Music 里开始播放，主 App 才能读到正在播放的曲目、进度与封面。
+3. 回到 MusicIsland 主界面，点击「开启灵动岛歌词」（未播放时按钮为禁用状态）。
+4. 回到桌面查看灵动岛：展开态显示封面、歌名、单行滚动的当前句、下一句与进度条；紧凑态分别展示封面与进度环、极简波形。锁屏可查看更宽的歌词卡片。
+5. 验证更新：切歌、暂停 / 恢复播放、拖动进度条，观察灵动岛与锁屏内容随之刷新；切换风格画廊中的主题，当前活动应立即换肤。
+6. 模拟器注意：灵动岛在模拟器上不可用，紧凑态与展开态请在真机观察；锁屏卡片样式可在模拟器预览。
+
+## 5. 已知限制
+
+- **刷新频率受系统限额**：Live Activity 不支持每秒推送。主 App 仅在切歌、暂停 / 恢复、拖动进度、歌词滑动窗口将用尽、主题变化时推送；系统在资源紧张时可能降频更新，或结束长时间未活动的条目。
+- **仅支持系统音乐 App**：只能读取 Apple Music（系统音乐 App）的正在播放信息，无法读取 Spotify、网易云音乐等第三方播放器。
+- **后台保活为实验性方案**：通过静音音频与 `playback` 类别（`mixWithOthers`）维持后台存活，用于持续同步歌词；该方案存在 App Store 审核被拒的风险，可在设置页关闭保活开关。
+- **歌词覆盖率依赖 LRCLIB**：歌词来自 LRCLIB 公开曲库，冷门歌曲、翻唱曲目、部分外文歌可能没有同步歌词；纯音乐曲目显示「纯音乐 · 无歌词」。也可在设置页手动粘贴 LRC 文本覆盖当前歌缓存。
+- **模拟器限制**：模拟器不支持灵动岛，只能观察锁屏卡片；灵动岛各区域的实际效果以真机为准。
+- **App 图标为预留占位**：`AppIcon.appiconset` 目前只有 1024×1024 的尺寸声明、无实际图片，真机安装后图标为空白。需自行放入一张 1024×1024 的 PNG，或用 SF Symbol 生成图标；图标缺失不影响编译与 Live Activity 功能。
+
+## 6. 两套视觉风格（v1.3）
+
+所有区域从 `IslandStyles.palette(theme)` 取色，风格差异只体现在背景、字体与装饰层，主 App 画廊预览与 Widget 渲染同源：
+
+| 风格 | 背景 | 字体 | 专属装饰 |
+|---|---|---|---|
+| 胶片沙龙 `cine`（默认） | 暖褐到近黑竖向渐变 | 衬线体 | 上下遮幅线、四角暗角、琥珀色内描边 |
+| 液态玻璃 `glass` | 冷调深蓝渐变 + 左上高光斑 | SF 无衬线，字距收紧 | 顶部渐变描边、内层高光线、玻璃反光斜条 |
+
+> v1.3 起只保留以上两套；原「毛毡布艺 felt」「极简黑白 mono」已按裁决下线。若设备上曾选中过这两套，启动时会自动回退并写回默认的胶片沙龙，不需要手动清数据。
+
+## 7. 故障排查
+
+| 现象 | 排查方向 |
+|---|---|
+| 编译报签名 / Provisioning 错误 | 两个 target 均换成自己的开发团队并保持自动签名；确认 Bundle ID 未被其他账号占用；检查 entitlements 中的 App Group 已在开发者后台登记 |
+| 灵动岛始终不出现 | 确认真机为 iOS 17 及以上且机型支持灵动岛；系统设置中允许该 App 的 Live Activity；先在 Apple Music 开始播放，再回到 App 点击开启 |
+| 歌词空白或提示未匹配 | 检查网络连接；LRCLIB 曲库可能没有该曲目；可在设置页手动粘贴 LRC 覆盖当前歌缓存 |
+| 后台一段时间后停止更新 | 受系统刷新限额影响，或保活被系统中止；确认设置页保活开关已打开；第三方播放器不在支持范围内 |
+| 封面不显示 | 封面写入 App Group 失败时会退化为强调色块加音符图标；核对两个 target 的 entitlements 与 App Group 一致，确认 App Group 容器可读写 |
+| Widget 编译报 API 不可用 | Widget 目标为 `APPLICATION_EXTENSION_API_ONLY`，不能调用仅主 App 可用的 API；共享逻辑放入 `Shared/` |
+| 风格切换后灵动岛未换肤 | 确认当前存在进行中的 Live Activity；主题写入 App Group UserDefaults 后会立即更新活动，若仍未生效可关闭后重新开启 |
+
+## 8. 没有 Mac：GitHub Actions 云端出包 + 手机安装
+
+手边没有电脑时，可由仓库自带的 GitHub Actions 工作流在 macOS runner 上编译出**未签名 IPA**，再用手机端签名工具重签安装：
+
+1. 把仓库上传到自己的 GitHub 账号，在 Actions 页面运行 **Build unsigned IPA**（可选填入自定义 Bundle ID）；
+2. 等待 5–10 分钟，从 Release 页面或 Artifact 下载 `MusicIsland-unsigned.ipa`，存到「文件」；
+3. 在 Feather / ESign / SideStore 等签名工具中以本人 Apple ID 或证书重签，信任描述文件后安装。
+
+完整步骤、三条路线对比与自签注意事项见 **[docs/INSTALL-WITHOUT-MAC.md](docs/INSTALL-WITHOUT-MAC.md)**。
+
+## 9. 自签能力限制速查表
+
+| 能力 | 免费 Apple ID 自签 | 付费开发者账号 |
+|---|---|---|
+| Live Activity / 灵动岛 | 可用，前提是签名工具把主 App 与 Widget 扩展一起重签；不处理扩展则灵动岛与锁屏卡片都不出现 | 可用 |
+| App Group（封面、主题共享） | 官方能力表对免费账号开放，但 SideStore / AltStore 会改名为 `group.<id>.<TeamID>` 并写入 `ALTAppGroups`；工程已按该键优先解析，Widget 能否读到取决于扩展是否也写入了同样的键 | 可在后台正常注册 group（group 名全局唯一，可能需要改名） |
+| 封面图片 | 若被剥离 App Groups entitlement，仅封面受影响：封面退化为强调色块 + 音符（ArtworkThumb fallback）；歌词 / 主题切换 / 滚动 / 灵动岛均正常（随 ContentState 下发），不崩溃 | 正常 |
+| 后台保活（`audio` 后台模式） | 官方能力表对免费账号开放，可用；受签名有效期约束 | 可用 |
+| 签名有效期 | 7 天，到期需在签名工具续签 | 证书 1 年；可走 TestFlight |
+| 同时自签数量 | 每台设备最多 3 个 | 按账号额度 |
+| 分发范围 | 仅本人设备 | 可 TestFlight 分发测试成员 |
