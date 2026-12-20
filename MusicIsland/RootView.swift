@@ -253,7 +253,7 @@ struct RootView: View {
                     .tracking(2)
                     .foregroundColor(AppPalette.secondary)
                 Spacer()
-                Text("LRCLIB · 时长已校验")
+                Text("\(coordinator.lyricsSourceLabel) · 时长已校验")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(AppPalette.secondary)
             }
@@ -296,11 +296,20 @@ struct RootView: View {
                 }
                 .padding(.top, 4)
             } else {
-                Text(coordinator.lyrics?.plainText ?? "暂无歌词 · 正在为你匹配")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(AppPalette.secondary)
-                    .lineLimit(4)
-                    .padding(.top, 14)
+                let plain = (coordinator.lyrics?.plainText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                let headline = (plain.isEmpty || plain.hasPrefix("暂无歌词")) ? "暂无歌词" : plain
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(headline)
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundColor(AppPalette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("可到「设置 → 歌词匹配」搜索多源候选（LRCLIB / 网易云 / QQ 音乐 / 酷狗）、从文件导入 .lrc，或手动粘贴歌词，点选后会自动记住。")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(AppPalette.secondary)
+                        .lineSpacing(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, 12)
             }
         }
     }
