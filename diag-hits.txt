@@ -1,0 +1,9 @@
+diag hits: 8
+archive.log:209: /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LyricsLiveActivityBundle.swift:10:1: error: 'LyricsLiveActivityBundle' is annotated with @main and must provide a main static function of type () -> Void, () throws -> Void, () async -> Void, or () async throws -> Void
+archive.log:212: /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LyricsLiveActivityBundle.swift:14:20: error: cannot find type 'Widget' in scope
+archive.log:215: /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LyricsLiveActivityBundle.swift:13:6: error: unknown attribute 'WidgetBundleBuilder'
+archive.log:218: /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LyricsLiveActivityBundle.swift:11:34: error: cannot find type 'WidgetBundle' in scope
+archive.log:222: Failed frontend command:
+archive.log:260: Command SwiftCompile failed with a nonzero exit code
+archive.log:264: ** ARCHIVE FAILED **
+archive.log:267: The following build commands failed:

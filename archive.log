@@ -1,0 +1,272 @@
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild archive -project MusicIsland.xcodeproj -scheme MusicIsland -configuration Release -destination generic/platform=iOS -archivePath /Users/runner/work/_temp/MusicIsland.xcarchive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM=
+
+Build settings from command line:
+    CODE_SIGN_IDENTITY = 
+    CODE_SIGNING_ALLOWED = NO
+    CODE_SIGNING_REQUIRED = NO
+    DEVELOPMENT_TEAM = 
+
+note: Using codesigning identity override: 
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (2 targets)
+    Target 'MusicIsland' in project 'MusicIsland'
+        ➜ Explicit dependency on target 'MusicIslandLiveActivity' in project 'MusicIsland'
+    Target 'MusicIslandLiveActivity' in project 'MusicIsland' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/MusicIsland/MusicIsland/MusicIsland/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+Build description signature: 700e815b6e4103be34ceb948bb4227e1
+Build description path: /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/XCBuildData/700e815b6e4103be34ceb948bb4227e1.xcbuilddata
+CreateBuildDirectory /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath
+    cd /Users/runner/work/MusicIsland/MusicIsland/MusicIsland.xcodeproj
+    builtin-create-build-directory /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath
+
+CreateBuildDirectory /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/InstallationBuildProductsLocation
+    cd /Users/runner/work/MusicIsland/MusicIsland/MusicIsland.xcodeproj
+    builtin-create-build-directory /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/InstallationBuildProductsLocation
+
+CreateBuildDirectory /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/BuildProductsPath
+    cd /Users/runner/work/MusicIsland/MusicIsland/MusicIsland.xcodeproj
+    builtin-create-build-directory /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/BuildProductsPath
+
+ClangStatCache /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk /Users/runner/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphoneos18.5-22F76-a529daf784b3616c7c04a36aeb7f5c05.sdkstatcache
+    cd /Users/runner/work/MusicIsland/MusicIsland/MusicIsland.xcodeproj
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk -o /Users/runner/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphoneos18.5-22F76-a529daf784b3616c7c04a36aeb7f5c05.sdkstatcache
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland-aaca29d41e44c6d71faf1573dcbf5ac1-VFS-iphoneos/all-product-headers.yaml
+    cd /Users/runner/work/MusicIsland/MusicIsland/MusicIsland.xcodeproj
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland-aaca29d41e44c6d71faf1573dcbf5ac1-VFS-iphoneos/all-product-headers.yaml
+
+CreateBuildDirectory /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/EagerLinkingTBDs/Release-iphoneos
+    cd /Users/runner/work/MusicIsland/MusicIsland/MusicIsland.xcodeproj
+    builtin-create-build-directory /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/EagerLinkingTBDs/Release-iphoneos
+
+CreateBuildDirectory /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/BuildProductsPath/Release-iphoneos
+    cd /Users/runner/work/MusicIsland/MusicIsland/MusicIsland.xcodeproj
+    builtin-create-build-directory /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/BuildProductsPath/Release-iphoneos
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity.SwiftFileList (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity_const_extract_protocols.json (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity.SwiftConstValuesFileList (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity.LinkFileList (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity-OutputFileMap.json (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity.hmap (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity.hmap
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity.DependencyStaticMetadataFileList (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity.DependencyMetadataFileList (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-project-headers.hmap (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-own-target-headers.hmap (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-generated-files.hmap (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-all-target-headers.hmap (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-all-non-framework-target-headers.hmap (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/Objects-normal/arm64/MusicIsland_const_extract_protocols.json (in target 'MusicIsland' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/Objects-normal/arm64/MusicIsland_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/Objects-normal/arm64/MusicIsland.SwiftFileList (in target 'MusicIsland' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/Objects-normal/arm64/MusicIsland.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/Objects-normal/arm64/MusicIsland.SwiftConstValuesFileList (in target 'MusicIsland' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/Objects-normal/arm64/MusicIsland.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/Objects-normal/arm64/MusicIsland.LinkFileList (in target 'MusicIsland' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/Objects-normal/arm64/MusicIsland.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/Objects-normal/arm64/MusicIsland-OutputFileMap.json (in target 'MusicIsland' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/Objects-normal/arm64/MusicIsland-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/MusicIsland.hmap (in target 'MusicIsland' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/MusicIsland.hmap
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/MusicIsland.DependencyStaticMetadataFileList (in target 'MusicIsland' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/MusicIsland.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/MusicIsland.DependencyMetadataFileList (in target 'MusicIsland' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/MusicIsland.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/MusicIsland-project-headers.hmap (in target 'MusicIsland' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/MusicIsland-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/MusicIsland-own-target-headers.hmap (in target 'MusicIsland' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/MusicIsland-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/MusicIsland-generated-files.hmap (in target 'MusicIsland' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/MusicIsland-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/MusicIsland-all-target-headers.hmap (in target 'MusicIsland' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/MusicIsland-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/MusicIsland-all-non-framework-target-headers.hmap (in target 'MusicIsland' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    write-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIsland.build/MusicIsland-all-non-framework-target-headers.hmap
+
+SymLink /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/BuildProductsPath/Release-iphoneos/MusicIslandLiveActivity.appex ../../IntermediateBuildFilesPath/UninstalledProducts/iphoneos/MusicIslandLiveActivity.appex (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    /bin/ln -sfh ../../IntermediateBuildFilesPath/UninstalledProducts/iphoneos/MusicIslandLiveActivity.appex /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/BuildProductsPath/Release-iphoneos/MusicIslandLiveActivity.appex
+
+MkDir /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/UninstalledProducts/iphoneos/MusicIslandLiveActivity.appex (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    /bin/mkdir -p /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/UninstalledProducts/iphoneos/MusicIslandLiveActivity.appex
+
+SymLink /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/BuildProductsPath/Release-iphoneos/MusicIsland.app ../../InstallationBuildProductsLocation/Applications/MusicIsland.app (in target 'MusicIsland' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    /bin/ln -sfh ../../InstallationBuildProductsLocation/Applications/MusicIsland.app /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/BuildProductsPath/Release-iphoneos/MusicIsland.app
+
+MkDir /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/InstallationBuildProductsLocation/Applications/MusicIsland.app/PlugIns (in target 'MusicIsland' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    /bin/mkdir -p /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/InstallationBuildProductsLocation/Applications/MusicIsland.app/PlugIns
+
+MkDir /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/InstallationBuildProductsLocation/Applications/MusicIsland.app (in target 'MusicIsland' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    /bin/mkdir -p /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/InstallationBuildProductsLocation/Applications/MusicIsland.app
+
+ProcessInfoPlistFile /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/UninstalledProducts/iphoneos/MusicIslandLiveActivity.appex/Info.plist /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/Info.plist (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    builtin-infoPlistUtility /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/Info.plist -producttype com.apple.product-type.app-extension -expandbuildsettings -format binary -platform iphoneos -requiredArchitecture arm64 -o /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/UninstalledProducts/iphoneos/MusicIslandLiveActivity.appex/Info.plist
+
+SwiftDriver MusicIslandLiveActivity normal arm64 com.apple.xcode.tools.swift.compiler (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    builtin-SwiftDriver -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name MusicIslandLiveActivity -O -enforce-exclusivity\=checked @/Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk -target arm64-apple-ios17.0 -g -module-cache-path /Users/runner/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -application-extension -swift-version 5 -I /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/BuildProductsPath/Release-iphoneos -F /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/BuildProductsPath/Release-iphoneos -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphoneos18.5-22F76-a529daf784b3616c7c04a36aeb7f5c05.sdkstatcache -output-file-map /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-generated-files.hmap -Xcc -I/Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-own-target-headers.hmap -Xcc -I/Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-project-headers.hmap -Xcc -I/Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/BuildProductsPath/Release-iphoneos/include -Xcc -I/Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/DerivedSources/arm64 -Xcc -I/Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/DerivedSources -emit-objc-header -emit-objc-header-path /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity-Swift.h -working-directory /Users/runner/work/MusicIsland/MusicIsland -experimental-emit-module-separately -disable-cmo
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ MusicIslandLiveActivity (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+
+EmitSwiftModule normal arm64 (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    
+/Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LyricsLiveActivityBundle.swift:10:1: error: 'LyricsLiveActivityBundle' is annotated with @main and must provide a main static function of type () -> Void, () throws -> Void, () async -> Void, or () async throws -> Void
+@main
+^
+/Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LyricsLiveActivityBundle.swift:14:20: error: cannot find type 'Widget' in scope
+    var body: some Widget {
+                   ^~~~~~
+/Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LyricsLiveActivityBundle.swift:13:6: error: unknown attribute 'WidgetBundleBuilder'
+    @WidgetBundleBuilder
+     ^
+/Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LyricsLiveActivityBundle.swift:11:34: error: cannot find type 'WidgetBundle' in scope
+struct LyricsLiveActivityBundle: WidgetBundle {
+                                 ^~~~~~~~~~~~
+
+Failed frontend command:
+/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -emit-module -experimental-skip-non-inlinable-function-bodies-without-types /Users/runner/work/MusicIsland/MusicIsland/Shared/LyricModels.swift /Users/runner/work/MusicIsland/MusicIsland/Shared/LyricsActivityAttributes.swift /Users/runner/work/MusicIsland/MusicIsland/Shared/IslandTheme.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LyricsLiveActivityBundle.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LyricsLiveActivity.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LyricTimeline.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/MarqueeText.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/ThemeStyles.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/IslandExpandedView.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/IslandCompactViews.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LockScreenLyricsView.swift -target arm64-apple-ios17.0 -Xllvm -aarch64-use-tbi -enable-objc-interop -stack-check -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk -I /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/BuildProductsPath/Release-iphoneos -F /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/BuildProductsPath/Release-iphoneos -no-color-diagnostics -application-extension -g -debug-info-format\=dwarf -dwarf-version\=4 -module-cache-path /Users/runner/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -swift-version 5 -enforce-exclusivity\=checked -O -serialize-debugging-options -const-gather-protocols-file /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity_const_extract_protocols.json -enable-experimental-feature DebugDescriptionMacro -enable-bare-slash-regex -empty-abi-descriptor -validate-clang-modules-once -clang-build-session-file /Users/runner/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -working-directory -Xcc /Users/runner/work/MusicIsland/MusicIsland -resource-dir /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift -file-compilation-dir /Users/runner/work/MusicIsland/MusicIsland -Xcc -ivfsstatcache -Xcc /Users/runner/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphoneos18.5-22F76-a529daf784b3616c7c04a36aeb7f5c05.sdkstatcache -Xcc -I/Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/swift-overrides.hmap -Xcc -iquote -Xcc /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-generated-files.hmap -Xcc -I/Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-own-target-headers.hmap -Xcc -I/Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/MusicIslandLiveActivity-project-headers.hmap -Xcc -I/Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/BuildProductsPath/Release-iphoneos/include -Xcc -I/Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/DerivedSources/arm64 -Xcc -I/Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/DerivedSources -module-name MusicIslandLiveActivity -frontend-parseable-output -disable-clang-spi -target-sdk-version 18.5 -target-sdk-name iphoneos18.5 -external-plugin-path /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins\#/Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server -external-plugin-path /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/local/lib/swift/host/plugins\#/Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server -in-process-plugin-server-path /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/libSwiftInProcPluginServer.dylib -plugin-path /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins -plugin-path /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/local/lib/swift/host/plugins -emit-module-doc-path /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity.swiftdoc -emit-module-source-info-path /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity.swiftsourceinfo -emit-objc-header-path /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity-Swift.h -serialize-diagnostics-path /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity-master-emit-module.dia -emit-dependencies-path /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity-master-emit-module.d -o /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity.swiftmodule -emit-abi-descriptor-path /Users/runner/Library/Developer/Xcode/DerivedData/MusicIsland-cfxetqopaxjlifevhztvlusirifd/Build/Intermediates.noindex/ArchiveIntermediates/MusicIsland/IntermediateBuildFilesPath/MusicIsland.build/Release-iphoneos/MusicIslandLiveActivity.build/Objects-normal/arm64/MusicIslandLiveActivity.abi.json
+SwiftCompile normal arm64 Compiling\ LyricModels.swift,\ LyricsActivityAttributes.swift,\ IslandTheme.swift,\ LyricsLiveActivityBundle.swift /Users/runner/work/MusicIsland/MusicIsland/Shared/LyricModels.swift /Users/runner/work/MusicIsland/MusicIsland/Shared/LyricsActivityAttributes.swift /Users/runner/work/MusicIsland/MusicIsland/Shared/IslandTheme.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LyricsLiveActivityBundle.swift (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+SwiftCompile normal arm64 /Users/runner/work/MusicIsland/MusicIsland/Shared/LyricModels.swift (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    
+
+SwiftCompile normal arm64 /Users/runner/work/MusicIsland/MusicIsland/Shared/LyricsActivityAttributes.swift (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    
+
+SwiftCompile normal arm64 /Users/runner/work/MusicIsland/MusicIsland/Shared/IslandTheme.swift (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    
+
+SwiftCompile normal arm64 /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LyricsLiveActivityBundle.swift (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    
+
+SwiftCompile normal arm64 Compiling\ LyricsLiveActivity.swift,\ LyricTimeline.swift,\ MarqueeText.swift,\ ThemeStyles.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LyricsLiveActivity.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LyricTimeline.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/MarqueeText.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/ThemeStyles.swift (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+
+SwiftCompile normal arm64 /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LyricsLiveActivity.swift (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    
+
+SwiftCompile normal arm64 /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LyricTimeline.swift (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    
+
+SwiftCompile normal arm64 /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/MarqueeText.swift (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    
+
+SwiftCompile normal arm64 /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/ThemeStyles.swift (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+    cd /Users/runner/work/MusicIsland/MusicIsland
+    
+
+SwiftCompile normal arm64 Compiling\ IslandExpandedView.swift,\ IslandCompactViews.swift,\ LockScreenLyricsView.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/IslandExpandedView.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/IslandCompactViews.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LockScreenLyricsView.swift (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+Command SwiftCompile failed with a nonzero exit code
+
+note: Disabling previews because SWIFT_VERSION is set and SWIFT_OPTIMIZATION_LEVEL=-O, expected -Onone (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+note: Disabling previews because SWIFT_VERSION is set and SWIFT_OPTIMIZATION_LEVEL=-O, expected -Onone (in target 'MusicIsland' from project 'MusicIsland')
+** ARCHIVE FAILED **
+
+
+The following build commands failed:
+	EmitSwiftModule normal arm64 (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+	SwiftEmitModule normal arm64 Emitting\ module\ for\ MusicIslandLiveActivity (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+	SwiftCompile normal arm64 Compiling\ IslandExpandedView.swift,\ IslandCompactViews.swift,\ LockScreenLyricsView.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/IslandExpandedView.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/IslandCompactViews.swift /Users/runner/work/MusicIsland/MusicIsland/MusicIslandLiveActivity/LockScreenLyricsView.swift (in target 'MusicIslandLiveActivity' from project 'MusicIsland')
+	Archiving project MusicIsland with scheme MusicIsland
+(4 failures)

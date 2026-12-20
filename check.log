@@ -1,0 +1,27 @@
+================================================================
+MusicIsland 工程自检报告
+工程根目录：/Users/runner/work/MusicIsland/MusicIsland
+================================================================
+  [PASS] (a) 括号 / 花括号配平
+  [PASS] (b) 所有 PBXFileReference 路径均在磁盘存在
+  [PASS] (c) target MusicIsland Sources 文件数 = 15（期望 15）
+  [PASS] (c) target MusicIslandLiveActivity Sources 文件数 = 11（期望 11）
+  [PASS] (e) App target 依赖 Widget target（dependencies 非空，proxy 指向 MusicIslandLiveActivity）
+  [PASS] (e) Widget target dependencies 为空
+  [PASS] (d) MusicIsland/MusicIsland.entitlements App Group = group.com.lorence.musicisland，与 IslandTheme.swift 一致
+  [PASS] (d) MusicIslandLiveActivity/MusicIslandLiveActivity.entitlements App Group = group.com.lorence.musicisland，与 IslandTheme.swift 一致
+  [PASS] Bundle ID com.lorence.musicisland（MusicIsland）已配置
+  [PASS] Bundle ID com.lorence.musicisland.LiveActivity（Widget）已配置
+  [PASS] 部署目标 iOS 17.0 / Swift 5.0 已抽查
+  [PASS] (f) 工作流包含 archive / scheme / 未签名 / Payload / 构件上传关键步骤
+  [PASS] (g) 共享 scheme 指向 App target，产物 MusicIsland.app
+  [PASS] (h) --skip-shots：跳过 PNG 产物校验（CI 文本仓库不带二进制截图），渲染脚本与文本源仍校验
+  [PASS] (h) 风格截图渲染脚本存在
+  [PASS] (i) IslandTheme 枚举仅 cine / glass 两套
+  [PASS] (i) 旧主题值回退：fallback=.cine + 宽容 Decodable + stored 构造齐备
+  [PASS] (i) Swift 源码无 felt / mono 代码残留
+  [PASS] (i) preview.html 仅含 cine / glass 两套主题块
+  [WARN] (f) 环境缺少 PyYAML，未校验 build.yml YAML 语法
+----------------------------------------------------------------
+汇总：PASS 19 / WARN 1 / FAIL 0
+结论：静态自检通过（WARN 为并行写入中的缺失文件，不影响工程结构）。
