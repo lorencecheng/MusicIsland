@@ -151,8 +151,9 @@ enum LyricTimeline {
         maxChars: Int = 7
     ) -> String {
         guard state.hasSyncedLyrics else { return "暂无歌词" }
-        guard let line = current(state: state, at: now) else { return "" }
+        guard let line = current(state: state, at: now) else { return "♪" }
         let text = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return "♪" }
         let chars = Array(text)
         guard chars.count > maxChars else { return text }
         guard let index = currentWindowIndex(state: state, at: now) else {
