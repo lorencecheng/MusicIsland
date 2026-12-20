@@ -43,6 +43,19 @@ struct SettingsView: View {
             }
 
             Section {
+                Text(coordinator.monitor.progressDiagnostic)
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundColor(AppPalette.secondary)
+                    .textSelection(.enabled)
+            } header: {
+                Text("播放进度诊断")
+            } footer: {
+                Text("真机核对用：注明当前采用的进度来源与各路原始读数。锁屏/灵动岛时间应与 Apple Music 播放器一致（误差 ≤1 秒）。")
+                    .font(.system(size: 12))
+                    .foregroundColor(AppPalette.secondary)
+            }
+
+            Section {
                 Button {
                     coordinator.refreshMatch()
                 } label: {
