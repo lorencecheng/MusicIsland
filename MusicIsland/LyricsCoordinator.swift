@@ -53,6 +53,33 @@ final class LyricsCoordinator {
     /// 本地缓存的歌曲条数。
     var cachedSongCount: Int = 0
 
+    /// 「搜索歌词」候选结果（多源聚合）。
+    var searchResults: [LyricsSearchResult] = []
+
+    /// 是否正在搜索候选。
+    var isSearching: Bool = false
+
+    /// 搜索状态文案。
+    var searchStatus: String = ""
+
+    /// 当前歌词来源的展示名（首页右上角）。
+    var lyricsSourceLabel: String {
+        guard let lyrics else { return "未匹配" }
+        if !lyrics.isSynced { return lyrics.source == .manual ? "手动粘贴 · 纯文本" : "仅纯文本" }
+        return Self.sourceName(lyrics.source)
+    }
+
+    static func sourceName(_ source: SyncedLyrics.Source) -> String {
+        switch source {
+        case .lrclib: return "LRCLIB"
+        case .netease: return "网易云音乐"
+        case .qq: return "QQ音乐"
+        case .kugou: return "酷狗"
+        case .manual: return "手动绑定"
+        case .placeholder: return "未匹配"
+        }
+    }
+
     /// 当前选用的视觉风格（唯一主题 whiteGlass），持久化在 App Group UserDefaults。
     var theme: IslandTheme
 
@@ -198,7 +225,7 @@ final class LyricsCoordinator {
 
     // MARK: - 设置页动作
 
-    /// 重新匹配：剔除本地缓存后强制走网络，覆盖曲库更新或上次误匹配。
+    /// 自动重新匹配：剔除本地自动缓存后强制走网络（手动绑定的歌词优先，不受影响）。
     func refreshMatch() {
         // v1.5：重载前先拉一次最新快照。真机上旧快照的 elapsed 可能是 0（进度读取失败），
         // 若不刷新就 push，会把正确的锚点重置回 0，锁屏/灵动岛再次从 0:00 起算。
@@ -210,12 +237,50 @@ final class LyricsCoordinator {
         Task { await loadLyrics(for: snapshot) }
     }
 
+    /// 「搜索歌词」：用用户给的关键词（可改歌名/歌手）搜多源候选。
+    func searchLyrics(title: String, artist: String) {
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let a = artist.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else {
+            searchStatus = "请先填写歌名"
+            return
+        }
+        isSearching = true
+        searchStatus = "正在搜索 LRCLIB / 网易云 / QQ 音乐 / 酷狗…"
+        searchResults = []
+        let duration = monitor.snapshot?.duration ?? 0
+        Task { [weak self] in
+            guard let self else { return }
+            let results = await self.provider.searchCandidates(title: t, artist: a, duration: duration)
+            self.searchResults = results
+            self.isSearching = false
+            self.searchStatus = results.isEmpty
+                ? "四个源都没有可用的逐行歌词；可换个关键词，或手动粘贴 LRC / 导入 .lrc 文件。"
+                : "找到 \(results.count) 个候选，点选即绑定到当前歌曲并记住。"
+        }
+    }
+
+    /// 点选候选：绑定到当前歌曲（按歌名+歌手持久化，自动匹配不再覆盖）并立刻推送到锁屏 / 灵动岛。
+    func applySearchResult(_ result: LyricsSearchResult) {
+        guard let snapshot = monitor.snapshot, !snapshot.isEmpty else { return }
+        provider.bind(lyrics: result.lyrics, query: makeQuery(snapshot))
+        lyrics = result.lyrics
+        if let t = result.lyrics.translations, !t.isEmpty {
+            translations.merge(t) { _, new in new }
+        }
+        lastLyricsFingerprint = fingerprint(result.lyrics)
+        providerStatus = "已手动绑定 · \(result.source) · \(result.lyrics.lines.count) 行"
+        refreshCachedCount()
+        guard isActive else { return }
+        Task { await push(snapshot: monitor.snapshot ?? snapshot, lyrics: result.lyrics, now: Date()) }
+    }
+
     /// 手动粘贴 LRC 或纯文本，覆盖当前歌曲的缓存槽位。
     func pasteLyrics(_ text: String) {
         guard let snapshot = monitor.snapshot, !snapshot.isEmpty else { return }
         var manual = LRCParser.parse(text)
         manual.source = .manual
-        provider.saveManual(lyrics: manual, query: makeQuery(snapshot))
+        provider.bind(lyrics: manual, query: makeQuery(snapshot))
         lyrics = manual
         lastLyricsFingerprint = fingerprint(manual)
         providerStatus = "已使用手动粘贴歌词"
@@ -366,9 +431,13 @@ final class LyricsCoordinator {
         do {
             let matched = try await provider.fetch(query: query)
             lyrics = matched
+            if let t = matched.translations, !t.isEmpty {
+                // 网易云 tlyric 译文直接并入，无需等待 Apple Translation
+                translations.merge(t) { _, new in new }
+            }
             lastLyricsFingerprint = fingerprint(matched)
             if matched.isSynced && !matched.lines.isEmpty {
-                providerStatus = "已匹配逐行歌词 · \(matched.lines.count) 行"
+                providerStatus = "已匹配逐行歌词 · \(matched.lines.count) 行 · \(Self.sourceName(matched.source))"
             } else {
                 providerStatus = "纯文本歌词 · 无法跟随"
             }
@@ -465,6 +534,7 @@ final class LyricsCoordinator {
     private func fingerprint(_ lyrics: SyncedLyrics) -> String {
         let first = lyrics.lines.first?.text ?? ""
         let plain = lyrics.plainText ?? ""
-        return "\(lyrics.source.rawValue)|\(lyrics.lines.count)|\(first)|\(lyrics.offset)|\(plain)"
+        let translations = lyrics.translations?.count ?? 0
+        return "\(lyrics.source.rawValue)|\(lyrics.lines.count)|\(first)|\(lyrics.offset)|\(plain)|\(translations)"
     }
 }
