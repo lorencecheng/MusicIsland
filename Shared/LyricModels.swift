@@ -145,7 +145,7 @@ public struct TrackSnapshot: Equatable, Sendable {
 
     /// 把快照里的 elapsed 外推到 `date` 时刻（仅播放中前进；暂停冻结）。用于推送给 Live Activity
     /// 之前对齐锚点，保证 anchorElapsed 与 anchorDate 描述的是同一瞬间的播放位置。
-    public func elapsed(at date: Date) -> TimeInterval {
+    public func playbackElapsed(at date: Date) -> TimeInterval {
         let delta = isPlaying ? max(0, date.timeIntervalSince(capturedAt)) : 0
         let raw = elapsed + delta
         let upper = duration > 0 ? duration : raw
