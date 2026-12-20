@@ -184,7 +184,7 @@ struct SettingsView: View {
                     }
                     Button("取消", role: .cancel) {}
                 } message: {
-                    Text("已匹配与手动绑定的歌词都会删除，下次播放需要重新匹配。")
+                    Text("已匹配与手动绑定的歌词文本都会删除，下次播放需要重新匹配；封面缩略图不受影响。")
                 }
             } header: {
                 Text("歌词匹配")
