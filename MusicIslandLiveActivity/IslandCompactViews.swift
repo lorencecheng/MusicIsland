@@ -38,13 +38,18 @@ struct IslandCompactLeading: View {
 }
 
 // MARK: - iOS 27+ 受限宽度自适应（双 Live Activity 并存 / 横屏时系统压缩岛宽）
-// isDynamicIslandLimitedInWidth 实际可用性为 iOS 27.0+（Apple 文档核实），需 iOS 27 SDK（Xcode 27 / Swift 6.3）编译；
-// 旧编译器下条件编译排除，回退到固定 3 字/44pt 紧凑视图，核心左句显示不受影响。
+// isDynamicIslandLimitedInWidth 实际可用性为 iOS 27.0+（Apple 文档核实），该环境键只存在于 iOS 27 SDK 头文件。
+// 关键：compiler 版本门控（≥6.3 阈值）只判断 Swift 编译器版本，无法隐藏「SDK 里不存在的符号」——
+//   Xcode 26.6（Swift 6.3 编译器 + iOS 26.5 SDK）下仍会编译该键并报「no exact matches / cannot infer key path」。
+// 因此改用自定义编译条件 MUSICISLAND_IOS27_SDK 门控：默认不定义 → 整段排除，任何 iOS 26 SDK 都能编译；
+//   待用 iOS 27 SDK 构建时，在 SWIFT_ACTIVE_COMPILATION_CONDITIONS 追加 MUSICISLAND_IOS27_SDK 即启用。
+// 未启用时回退固定 3 字/44pt 紧凑窗（IslandCompactLeading），核心左句显示不受影响；
+//   用户当前 iOS 26 设备本就不触发该 iOS 27 API，固定窗即为其实际运行路径。
 
 /// Apple「Displaying live data with Live Activities」：新机型可同时显示两个实时活动，
 /// 其余机型两个都极简化；受限宽度环境值 isDynamicIslandLimitedInWidth 为真时
 /// 必须主动压字数与封面尺寸，否则文字会被系统裁没（build-127 真机「只有封面没歌词」的成因之一）。
-#if compiler(>=6.3)
+#if MUSICISLAND_IOS27_SDK
 @available(iOS 27.0, *)
 struct IslandAdaptiveLeading: View {
     let state: LyricsActivityAttributes.ContentState
