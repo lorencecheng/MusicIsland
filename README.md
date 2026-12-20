@@ -1,4 +1,6 @@
-# MusicIsland（v1.4 · 苹果白色玻璃）
+# MusicIsland（v1.4.1 · build 5 · 苹果白色玻璃）
+
+> **v1.5 修复（build 5，覆盖下文 v1.4 / v1.3 段落）**：真机回归修复两项——① **进度不同步（P0）**：`MPMusicPlayerController.currentPlaybackTime` 在 iOS 26/27 返回 0，`NowPlayingMonitor` 改为四源进度解析（player → MediaRemote 弱链接 → nowPlayingInfo → 持久化的连续性锚点），锁屏 / 灵动岛 / 主界面 / 车载共用同一 `anchorElapsed + anchorDate`；刷新键先取最新快照再重锚。② **锁屏封面占位（P1）**：4KB 守卫调为 3800B 且优先保内嵌封面（多档候选图），封面来源四路兜底（nowPlayingItem → nowPlayingInfo → MediaRemote → iTunes Search）。设置页新增「播放进度诊断」。详见 `docs/PROGRESS-SYNC-FIX.md`，本机算法模拟 `python3 tools/simulate_sync.py`。
 
 > **v1.4 当前裁决（覆盖下文 v1.3 段落）**：全 App 只保留唯一主题「苹果白色玻璃」（`whiteGlass`，明亮通透的 Liquid Glass；玻璃仅用于底部浮动胶囊栏与锁屏卡片，主体内容落在浅色光晕底上）。`cine` 胶片沙龙 / `glass` 液态玻璃 / 更早的 `felt`、`mono` 全部下线，旧偏好值安全回退到 `whiteGlass`。App 新增 1024×1024 图标（`tools/generate_icon.py` 纯 Python 生成，CI 打包前现画）。
 > 灵动岛：长按展开为「上句淡 / 当前句亮 / 下句淡 + 三键播放控制（Button(intent:) + LiveActivityIntent）」；紧凑态「左：当前句步进窗口 + 右：封面」；极简态「封面圆片 + 进度环」。锁屏卡：三行歌词 + 进度 + 刷新键（重载歌词并重锚）。
