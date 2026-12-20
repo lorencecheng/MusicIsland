@@ -6,7 +6,7 @@ MusicIsland 工程静态自检脚本。
 校验项：
   (a) project.pbxproj 括号 / 花括号配平（忽略字符串字面量内部）
   (b) 每个 PBXFileReference 的路径在磁盘上存在（BUILT_PRODUCTS_DIR 产物除外）
-  (c) 两个 target 的 Sources 文件数：App = 16（12 App + 4 Shared），Widget = 12（8 Widget + 4 Shared）
+  (c) 两个 target 的 Sources 文件数：App = 17（13 App + 4 Shared），Widget = 12（8 Widget + 4 Shared）
   (d) 两份 entitlements 里的 App Group 与 Shared/IslandTheme.swift 的默认 group 一致
   (e) 依赖方向：App 依赖 Widget，Widget 不依赖 App
   (f) CI 工作流 build.yml 存在且包含关键出包步骤；有 PyYAML 时校验 YAML 语法
@@ -31,7 +31,7 @@ APP_SWIFT = [
     "LyricsProvider.swift", "LRCLIBClient.swift", "LRCParser.swift",
     "LyricsCoordinator.swift", "LiveActivityController.swift",
     "BackgroundKeepAlive.swift", "ArtworkStore.swift", "SettingsView.swift",
-    "ThemeGalleryView.swift",
+    "ThemeGalleryView.swift", "CarModeView.swift",
 ]
 WIDGET_SWIFT = [
     "LyricsLiveActivityBundle.swift", "LyricsLiveActivity.swift", "LyricTimeline.swift",
