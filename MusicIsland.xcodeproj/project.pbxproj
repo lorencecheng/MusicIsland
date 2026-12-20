@@ -1,0 +1,719 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+		4d153cc046dbf59977e1cc1e /* LyricModels.swift in MusicIsland Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = cabde1f12d4ef8b11db47056;
+		};
+		3a839e2806db3e0177906f9d /* LyricModels.swift in MusicIslandLiveActivity Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = cabde1f12d4ef8b11db47056;
+		};
+		dd9203d95afcb0dd86e5eded /* LyricsActivityAttributes.swift in MusicIsland Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 2383ad01fd2542da6e5d706b;
+		};
+		890721e2f39d7bc165a920e6 /* LyricsActivityAttributes.swift in MusicIslandLiveActivity Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 2383ad01fd2542da6e5d706b;
+		};
+		2ad52d17e1aa39eb8902a4f7 /* IslandTheme.swift in MusicIsland Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 1a7988315ba253102802a760;
+		};
+		25e1161491e3552e5ac3fa47 /* IslandTheme.swift in MusicIslandLiveActivity Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 1a7988315ba253102802a760;
+		};
+		3369a2413e6cb90d2bf64b2b /* MusicIslandApp.swift in MusicIsland Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = db93e4d9b85bb23d09b99fca;
+		};
+		e9817da3224192ed04fbdd93 /* RootView.swift in MusicIsland Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 5c8996ee05cabc33baaf3551;
+		};
+		c36cc8cea43f37d12cdd2309 /* NowPlayingMonitor.swift in MusicIsland Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 8d428220182f516d76f5be45;
+		};
+		70e0bb654faca18bc08a9232 /* LyricsProvider.swift in MusicIsland Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 1c98fb0b4e66bbf180c5423e;
+		};
+		b3101d9e4b9a2c5debe4683e /* LRCLIBClient.swift in MusicIsland Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 48e5bdf33d490e94c5325038;
+		};
+		a821c1cd6fc4c2a7bbb41da5 /* LRCParser.swift in MusicIsland Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = fad368e678127b0ee724c88f;
+		};
+		8b6a020caf9a9c4408342658 /* LyricsCoordinator.swift in MusicIsland Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = ece09110a939c11e8fe2fa0f;
+		};
+		5ffde60a7116ff4de635728b /* LiveActivityController.swift in MusicIsland Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = f9b2ba3b9d85eb9fb1ee0c3c;
+		};
+		7330541be65049588bfdebff /* BackgroundKeepAlive.swift in MusicIsland Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 79de4df44f0b70500b3c6c09;
+		};
+		d652bc919994e71c7a709590 /* ArtworkStore.swift in MusicIsland Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 134c9292edec9b9115974806;
+		};
+		766c8d0e97c05c6eb16802eb /* SettingsView.swift in MusicIsland Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 1ebca6b6ed45891a2ab58770;
+		};
+		2334f0f61c482a1d5b12dbdf /* ThemeGalleryView.swift in MusicIsland Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 38d6a6d413200b05d6de613a;
+		};
+		09fa732e601b4da6314adef7 /* LyricsLiveActivityBundle.swift in MusicIslandLiveActivity Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = c84603e6bd1b2175bb1e657e;
+		};
+		403357e16e75feaa3708277a /* LyricsLiveActivity.swift in MusicIslandLiveActivity Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 9480206b10b04a25ab5322b8;
+		};
+		ffb3d2a2c2c33cd2b531a755 /* LyricTimeline.swift in MusicIslandLiveActivity Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 3eb0854eaffe223d56448959;
+		};
+		919ddf130465baf8f0b46af1 /* MarqueeText.swift in MusicIslandLiveActivity Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = b29a1e266fb4663d7b0c878c;
+		};
+		f4308508f784a78f575bf1f5 /* ThemeStyles.swift in MusicIslandLiveActivity Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 5a082066004ec60c6c4513c9;
+		};
+		d6fd4384688a7ade228055b9 /* IslandExpandedView.swift in MusicIslandLiveActivity Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 4a7863fe42e19e814d0ed8ec;
+		};
+		d4bf7bcca5620393ee011623 /* IslandCompactViews.swift in MusicIslandLiveActivity Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = a24d9ba53c57d1a018886090;
+		};
+		7bf360fa990f7846189428b7 /* LockScreenLyricsView.swift in MusicIslandLiveActivity Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = b3cbe187e9c8428adfadd149;
+		};
+		e650642697b57adf89605c82 /* Assets.xcassets in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = e78986cd17aa49859d0eb3cc;
+		};
+		8187b596cbf7a86451aaba3e /* MusicIslandLiveActivity.appex in Embed Foundation Extensions */ = {
+			isa = PBXBuildFile;
+			fileRef = 8c15160f794d6908bda356c3;
+			settings = {
+				ATTRIBUTES = (
+					RemoveHeadersOnCopy,
+				);
+			};
+		};
+		ba5661210630377b8acfaeec /* MusicIsland */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = e4fb21e70856a4bac076d824;
+			buildPhases = (
+				3aa28a1e41301459cac816ea,
+				12bd1df17c540fdf2b5bf36d,
+				b92a8dae1fc2f20f3f66b062,
+				e483703f8c41f01ff790e520,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				b10204b1ee5112e0a98b4abe,
+			);
+			name = MusicIsland;
+			packageProductDependencies = (
+			);
+			productName = MusicIsland;
+			productReference = f932e395f78b9d1d2dfe7221;
+			productType = "com.apple.product-type.application";
+		};
+		3c2df864ff2e055e4ef87c1d /* MusicIslandLiveActivity */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 33b91f214285abe65e185830;
+			buildPhases = (
+				edafa6183a3c12ea3bcb15dc,
+				06c0293921643149cbb359f7,
+				7f8e666740651d7c0aa8b9b9,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MusicIslandLiveActivity;
+			packageProductDependencies = (
+			);
+			productName = MusicIslandLiveActivity;
+			productReference = 8c15160f794d6908bda356c3;
+			productType = "com.apple.product-type.app-extension";
+		};
+		890f6f4816fb68039b8b425a /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					ba5661210630377b8acfaeec = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					3c2df864ff2e055e4ef87c1d = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = 41ca5707e3e5ef2922b44cbe;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 4a3d391c1852180ff450609e;
+			productRefGroup = 8e7a84d2630c5b09ffdde052;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				ba5661210630377b8acfaeec,
+				3c2df864ff2e055e4ef87c1d,
+			);
+		};
+		4a3d391c1852180ff450609e /* MusicIsland */ = {
+			isa = PBXGroup;
+			children = (
+				9048a33f39f5dc3a4b38a5a6,
+				e475825f9b0046545a8c9e96,
+				29c96baf9a5fae0603fa615b,
+				8e7a84d2630c5b09ffdde052,
+			);
+			path = "";
+			sourceTree = "<group>";
+		};
+		9048a33f39f5dc3a4b38a5a6 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				cabde1f12d4ef8b11db47056,
+				2383ad01fd2542da6e5d706b,
+				1a7988315ba253102802a760,
+			);
+			path = "Shared";
+			sourceTree = "<group>";
+		};
+		e475825f9b0046545a8c9e96 /* MusicIsland */ = {
+			isa = PBXGroup;
+			children = (
+				db93e4d9b85bb23d09b99fca,
+				5c8996ee05cabc33baaf3551,
+				8d428220182f516d76f5be45,
+				1c98fb0b4e66bbf180c5423e,
+				48e5bdf33d490e94c5325038,
+				fad368e678127b0ee724c88f,
+				ece09110a939c11e8fe2fa0f,
+				f9b2ba3b9d85eb9fb1ee0c3c,
+				79de4df44f0b70500b3c6c09,
+				134c9292edec9b9115974806,
+				1ebca6b6ed45891a2ab58770,
+				38d6a6d413200b05d6de613a,
+				c89932179d1873d7002ecb51,
+				57424e1f8ca1f3ba9628fcb3,
+				e78986cd17aa49859d0eb3cc,
+			);
+			path = "MusicIsland";
+			sourceTree = "<group>";
+		};
+		29c96baf9a5fae0603fa615b /* MusicIslandLiveActivity */ = {
+			isa = PBXGroup;
+			children = (
+				c84603e6bd1b2175bb1e657e,
+				9480206b10b04a25ab5322b8,
+				3eb0854eaffe223d56448959,
+				b29a1e266fb4663d7b0c878c,
+				5a082066004ec60c6c4513c9,
+				4a7863fe42e19e814d0ed8ec,
+				a24d9ba53c57d1a018886090,
+				b3cbe187e9c8428adfadd149,
+				9f4a3bf46a681a0a20696095,
+				18298402f8a7f6253e3e822c,
+			);
+			path = "MusicIslandLiveActivity";
+			sourceTree = "<group>";
+		};
+		8e7a84d2630c5b09ffdde052 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				f932e395f78b9d1d2dfe7221,
+				8c15160f794d6908bda356c3,
+			);
+			path = "";
+			sourceTree = "<group>";
+		};
+		cabde1f12d4ef8b11db47056 /* LyricModels.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LyricModels.swift";
+			sourceTree = "<group>";
+		};
+		2383ad01fd2542da6e5d706b /* LyricsActivityAttributes.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LyricsActivityAttributes.swift";
+			sourceTree = "<group>";
+		};
+		1a7988315ba253102802a760 /* IslandTheme.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "IslandTheme.swift";
+			sourceTree = "<group>";
+		};
+		db93e4d9b85bb23d09b99fca /* MusicIslandApp.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "MusicIslandApp.swift";
+			sourceTree = "<group>";
+		};
+		5c8996ee05cabc33baaf3551 /* RootView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "RootView.swift";
+			sourceTree = "<group>";
+		};
+		8d428220182f516d76f5be45 /* NowPlayingMonitor.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "NowPlayingMonitor.swift";
+			sourceTree = "<group>";
+		};
+		1c98fb0b4e66bbf180c5423e /* LyricsProvider.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LyricsProvider.swift";
+			sourceTree = "<group>";
+		};
+		48e5bdf33d490e94c5325038 /* LRCLIBClient.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LRCLIBClient.swift";
+			sourceTree = "<group>";
+		};
+		fad368e678127b0ee724c88f /* LRCParser.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LRCParser.swift";
+			sourceTree = "<group>";
+		};
+		ece09110a939c11e8fe2fa0f /* LyricsCoordinator.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LyricsCoordinator.swift";
+			sourceTree = "<group>";
+		};
+		f9b2ba3b9d85eb9fb1ee0c3c /* LiveActivityController.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LiveActivityController.swift";
+			sourceTree = "<group>";
+		};
+		79de4df44f0b70500b3c6c09 /* BackgroundKeepAlive.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "BackgroundKeepAlive.swift";
+			sourceTree = "<group>";
+		};
+		134c9292edec9b9115974806 /* ArtworkStore.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "ArtworkStore.swift";
+			sourceTree = "<group>";
+		};
+		1ebca6b6ed45891a2ab58770 /* SettingsView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "SettingsView.swift";
+			sourceTree = "<group>";
+		};
+		38d6a6d413200b05d6de613a /* ThemeGalleryView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "ThemeGalleryView.swift";
+			sourceTree = "<group>";
+		};
+		c84603e6bd1b2175bb1e657e /* LyricsLiveActivityBundle.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LyricsLiveActivityBundle.swift";
+			sourceTree = "<group>";
+		};
+		9480206b10b04a25ab5322b8 /* LyricsLiveActivity.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LyricsLiveActivity.swift";
+			sourceTree = "<group>";
+		};
+		3eb0854eaffe223d56448959 /* LyricTimeline.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LyricTimeline.swift";
+			sourceTree = "<group>";
+		};
+		b29a1e266fb4663d7b0c878c /* MarqueeText.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "MarqueeText.swift";
+			sourceTree = "<group>";
+		};
+		5a082066004ec60c6c4513c9 /* ThemeStyles.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "ThemeStyles.swift";
+			sourceTree = "<group>";
+		};
+		4a7863fe42e19e814d0ed8ec /* IslandExpandedView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "IslandExpandedView.swift";
+			sourceTree = "<group>";
+		};
+		a24d9ba53c57d1a018886090 /* IslandCompactViews.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "IslandCompactViews.swift";
+			sourceTree = "<group>";
+		};
+		b3cbe187e9c8428adfadd149 /* LockScreenLyricsView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LockScreenLyricsView.swift";
+			sourceTree = "<group>";
+		};
+		c89932179d1873d7002ecb51 /* Info.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = "Info.plist";
+			sourceTree = "<group>";
+		};
+		57424e1f8ca1f3ba9628fcb3 /* MusicIsland.entitlements */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.entitlements;
+			path = "MusicIsland.entitlements";
+			sourceTree = "<group>";
+		};
+		e78986cd17aa49859d0eb3cc /* Assets.xcassets */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = "Assets.xcassets";
+			sourceTree = "<group>";
+		};
+		9f4a3bf46a681a0a20696095 /* Info.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = "Info.plist";
+			sourceTree = "<group>";
+		};
+		18298402f8a7f6253e3e822c /* MusicIslandLiveActivity.entitlements */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.entitlements;
+			path = "MusicIslandLiveActivity.entitlements";
+			sourceTree = "<group>";
+		};
+		f932e395f78b9d1d2dfe7221 /* MusicIsland.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = MusicIsland.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		8c15160f794d6908bda356c3 /* MusicIslandLiveActivity.appex */ = {
+			isa = PBXFileReference;
+			explicitFileType = "wrapper.app-extension";
+			includeInIndex = 0;
+			path = MusicIslandLiveActivity.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		0debcba7329a692511d82797 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 890f6f4816fb68039b8b425a;
+			proxyType = 1;
+			remoteGlobalIDString = 3c2df864ff2e055e4ef87c1d;
+			remoteInfo = MusicIslandLiveActivity;
+		};
+		b10204b1ee5112e0a98b4abe /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			proxy = 0debcba7329a692511d82797;
+			target = 3c2df864ff2e055e4ef87c1d;
+			targetProxy = 0debcba7329a692511d82797;
+		};
+		3aa28a1e41301459cac816ea /* MusicIsland Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4d153cc046dbf59977e1cc1e,
+				dd9203d95afcb0dd86e5eded,
+				2ad52d17e1aa39eb8902a4f7,
+				3369a2413e6cb90d2bf64b2b,
+				e9817da3224192ed04fbdd93,
+				c36cc8cea43f37d12cdd2309,
+				70e0bb654faca18bc08a9232,
+				b3101d9e4b9a2c5debe4683e,
+				a821c1cd6fc4c2a7bbb41da5,
+				8b6a020caf9a9c4408342658,
+				5ffde60a7116ff4de635728b,
+				7330541be65049588bfdebff,
+				d652bc919994e71c7a709590,
+				766c8d0e97c05c6eb16802eb,
+				2334f0f61c482a1d5b12dbdf,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		edafa6183a3c12ea3bcb15dc /* MusicIslandLiveActivity Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3a839e2806db3e0177906f9d,
+				890721e2f39d7bc165a920e6,
+				25e1161491e3552e5ac3fa47,
+				09fa732e601b4da6314adef7,
+				403357e16e75feaa3708277a,
+				ffb3d2a2c2c33cd2b531a755,
+				919ddf130465baf8f0b46af1,
+				f4308508f784a78f575bf1f5,
+				d6fd4384688a7ade228055b9,
+				d4bf7bcca5620393ee011623,
+				7bf360fa990f7846189428b7,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		12bd1df17c540fdf2b5bf36d /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		06c0293921643149cbb359f7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		b92a8dae1fc2f20f3f66b062 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				e650642697b57adf89605c82,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7f8e666740651d7c0aa8b9b9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		e483703f8c41f01ff790e520 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				8187b596cbf7a86451aaba3e,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		41ca5707e3e5ef2922b44cbe /* Build configuration list for PBXProject "MusicIsland" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				76a76cd427514f6952b55fa0,
+				8d1cd2d9030ddb1bc94c5c97,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		e4fb21e70856a4bac076d824 /* Build configuration list for PBXNativeTarget "MusicIsland" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				b9e25588726218d68d02c8cb,
+				7223a2e5c6dd20a33d343418,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		33b91f214285abe65e185830 /* Build configuration list for PBXNativeTarget "MusicIslandLiveActivity" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				18a96231e356fcbee0e1e73a,
+				d761fa024d7d07111c4567c1,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		76a76cd427514f6952b55fa0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = "NO";
+				CLANG_ANALYZER_NONNULL = "YES";
+				CLANG_ENABLE_MODULES = "YES";
+				CLANG_ENABLE_OBJC_ARC = "YES";
+				CLANG_ENABLE_OBJC_WEAK = "YES";
+				COPY_PHASE_STRIP = "NO";
+				ENABLE_STRICT_OBJC_MSGSEND = "YES";
+				GCC_C_LANGUAGE_STANDARD = "gnu17";
+				GCC_NO_COMMON_BLOCKS = "YES";
+				IPHONEOS_DEPLOYMENT_TARGET = "17.0";
+				SWIFT_VERSION = "5.0";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = "Automatic";
+				DEVELOPMENT_TEAM = "";
+				GCC_OPTIMIZATION_LEVEL = "0";
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				MTL_ENABLE_DEBUG_INFO = "INCLUDE_SOURCE";
+				ONLY_ACTIVE_ARCH = "YES";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = "Debug";
+		};
+		8d1cd2d9030ddb1bc94c5c97 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = "NO";
+				CLANG_ANALYZER_NONNULL = "YES";
+				CLANG_ENABLE_MODULES = "YES";
+				CLANG_ENABLE_OBJC_ARC = "YES";
+				CLANG_ENABLE_OBJC_WEAK = "YES";
+				COPY_PHASE_STRIP = "NO";
+				ENABLE_STRICT_OBJC_MSGSEND = "YES";
+				GCC_C_LANGUAGE_STANDARD = "gnu17";
+				GCC_NO_COMMON_BLOCKS = "YES";
+				IPHONEOS_DEPLOYMENT_TARGET = "17.0";
+				SWIFT_VERSION = "5.0";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_STYLE = "Automatic";
+				DEVELOPMENT_TEAM = "";
+				GCC_OPTIMIZATION_LEVEL = "fast";
+				MTL_ENABLE_DEBUG_INFO = "NO";
+				ONLY_ACTIVE_ARCH = "NO";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = "Release";
+		};
+		b9e25588726218d68d02c8cb /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
+				CODE_SIGN_ENTITLEMENTS = "MusicIsland/MusicIsland.entitlements";
+				CODE_SIGN_STYLE = "Automatic";
+				CURRENT_PROJECT_VERSION = "1";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = "YES";
+				INFOPLIST_FILE = "MusicIsland/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = "1.0";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.lorence.musicisland";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = "5.0";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				IPHONEOS_DEPLOYMENT_TARGET = "17.0";
+			};
+			name = "Debug";
+		};
+		7223a2e5c6dd20a33d343418 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
+				CODE_SIGN_ENTITLEMENTS = "MusicIsland/MusicIsland.entitlements";
+				CODE_SIGN_STYLE = "Automatic";
+				CURRENT_PROJECT_VERSION = "1";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = "YES";
+				INFOPLIST_FILE = "MusicIsland/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = "1.0";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.lorence.musicisland";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = "5.0";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				IPHONEOS_DEPLOYMENT_TARGET = "17.0";
+			};
+			name = "Release";
+		};
+		18a96231e356fcbee0e1e73a /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = "YES";
+				CODE_SIGN_ENTITLEMENTS = "MusicIslandLiveActivity/MusicIslandLiveActivity.entitlements";
+				CODE_SIGN_STYLE = "Automatic";
+				CURRENT_PROJECT_VERSION = "1";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = "YES";
+				INFOPLIST_FILE = "MusicIslandLiveActivity/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "1.0";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.lorence.musicisland.LiveActivity";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = "YES";
+				SWIFT_VERSION = "5.0";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				IPHONEOS_DEPLOYMENT_TARGET = "17.0";
+			};
+			name = "Debug";
+		};
+		d761fa024d7d07111c4567c1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = "YES";
+				CODE_SIGN_ENTITLEMENTS = "MusicIslandLiveActivity/MusicIslandLiveActivity.entitlements";
+				CODE_SIGN_STYLE = "Automatic";
+				CURRENT_PROJECT_VERSION = "1";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = "YES";
+				INFOPLIST_FILE = "MusicIslandLiveActivity/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "1.0";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.lorence.musicisland.LiveActivity";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = "YES";
+				SWIFT_VERSION = "5.0";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				IPHONEOS_DEPLOYMENT_TARGET = "17.0";
+			};
+			name = "Release";
+		};
+	};
+	rootObject = 890f6f4816fb68039b8b425a;
+}
