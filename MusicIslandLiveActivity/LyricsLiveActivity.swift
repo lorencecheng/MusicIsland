@@ -43,7 +43,9 @@ struct LyricsLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                #if compiler(>=6.3)
+                // 受限宽度自适应仅在 iOS 27 SDK 构建（定义 MUSICISLAND_IOS27_SDK）时启用；
+                // 默认固定 3 字/44pt 紧凑窗，保证 iOS 26 SDK 可编译、左句正常显示。
+                #if MUSICISLAND_IOS27_SDK
                 if #available(iOS 27.0, *) {
                     IslandAdaptiveLeading(state: context.state)
                 } else {
@@ -53,7 +55,7 @@ struct LyricsLiveActivity: Widget {
                 IslandCompactLeading(state: context.state)
                 #endif
             } compactTrailing: {
-                #if compiler(>=6.3)
+                #if MUSICISLAND_IOS27_SDK
                 if #available(iOS 27.0, *) {
                     IslandAdaptiveTrailing(state: context.state)
                 } else {
