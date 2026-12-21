@@ -105,13 +105,15 @@ struct IslandMinimal: View {
         let snippet = LyricTimeline.compactSnippet(state: state, at: now, maxChars: 2)
         return ZStack {
             ArtworkThumb(state: state, size: 24, cornerRadius: 12)
-                .overlay(Color.black.opacity(0.38).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)))
+                .overlay(Color.black.opacity(0.46).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)))
             if !snippet.isEmpty {
                 Text(snippet)
-                    .font(.system(size: 10.5, weight: .bold))
+                    .font(.system(size: 10, weight: .bold))
                     .foregroundColor(.white)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.8)
+                    // v1.7.2：禁止被 29pt 容器压成单字或省略号，2 字窗口必须完整可见。
+                    .fixedSize(horizontal: true, vertical: false)
                     .shadow(color: Color.black.opacity(0.9), radius: 2, x: 0, y: 0)
             }
             Circle()
