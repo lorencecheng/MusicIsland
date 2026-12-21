@@ -143,6 +143,9 @@ final class LyricsCoordinator {
     /// 本地缓存的歌曲条数。
     var cachedSongCount: Int = 0
 
+    /// v1.7.2：负一屏小组件桥接诊断（最近一次写入结果 + 候选 App Group 容器可用性），设置页诊断区展示。
+    var widgetBridgeStatus: String = "尚未写入"
+
     /// 「搜索歌词」候选结果（多源聚合）。
     var searchResults: [LyricsSearchResult] = []
 
@@ -413,25 +416,28 @@ final class LyricsCoordinator {
 
     /// 把当前歌曲、封面文件名与后续歌词行的绝对切换时刻写入 App Group，
     /// 供负一屏 / 桌面小组件读取；按行变化 / 封面 / 播放状态 / 15s 节流写，避免频繁 reloadTimelines。
-    private func publishWidgetIfNeeded(snapshot: TrackSnapshot, lyrics: SyncedLyrics, now: Date) {
+    /// v1.7.2：lyrics 允许为 nil（歌词还在匹配 / 无歌词时也落一份快照，小组件至少显示歌名歌手 + 明确空态）；
+    /// 写入走 TodayWidgetStore 的多候选 App Group 镜像（签名 entitlements 改写 group 名也能读到）。
+    private func publishWidgetIfNeeded(snapshot: TrackSnapshot, lyrics: SyncedLyrics?, now: Date) {
         let elapsed = snapshot.playbackElapsed(at: now)
-        let currentText = currentLineText(lyrics: lyrics, elapsed: elapsed)
+        let currentText = lyrics.map { currentLineText(lyrics: $0, elapsed: elapsed) } ?? "暂无歌词"
         let artworkCount = snapshot.artworkData?.count ?? 0
         let lineChanged = currentText != lastWidgetLineText
         let trackChanged = snapshot.cacheKey != lastWidgetTrackKey
         let artChanged = artworkCount != lastWidgetArtworkCount
         let playChanged = snapshot.isPlaying != lastWidgetIsPlaying
-        guard lineChanged || trackChanged || artChanged || playChanged
+        let firstPublish = lastWidgetPublishAt == .distantPast
+        guard firstPublish || lineChanged || trackChanged || artChanged || playChanged
                 || now.timeIntervalSince(lastWidgetPublishAt) >= 15 else { return }
 
         // 仅换歌或封面字节变化时才落盘封面（避免每句歌词都重写 300px JPEG）；无封面时置 nil。
         let artworkFileName: String?
-        if trackChanged || artChanged || now.timeIntervalSince(lastWidgetPublishAt) >= 15 {
+        if trackChanged || artChanged || firstPublish || now.timeIntervalSince(lastWidgetPublishAt) >= 15 {
             lastWidgetArtworkFileName = ArtworkStore.save(jpegData: snapshot.artworkData, trackKey: snapshot.cacheKey)
         }
         artworkFileName = lastWidgetArtworkFileName
         var lines: [WidgetLyricLine] = []
-        if lyrics.isSynced, let idx = displayLineIndex(lyrics: lyrics, elapsed: elapsed) {
+        if let lyrics, lyrics.isSynced, let idx = displayLineIndex(lyrics: lyrics, elapsed: elapsed) {
             var cursor = idx
             while cursor < lyrics.lines.count && lines.count < 48 {
                 let line = lyrics.lines[cursor]
@@ -443,6 +449,7 @@ final class LyricsCoordinator {
                 cursor += 1
             }
         }
+        let hasLyrics = (lyrics?.isSynced ?? false) && !(lyrics?.lines.isEmpty ?? true)
         let widgetSnapshot = TodayWidgetSnapshot(
             title: snapshot.title,
             artist: snapshot.artist,
@@ -451,17 +458,25 @@ final class LyricsCoordinator {
             anchorElapsed: elapsed.isFinite ? max(0, elapsed) : 0,
             anchorDate: now,
             isPlaying: snapshot.isPlaying,
-            hasLyrics: lyrics.isSynced && !lyrics.lines.isEmpty,
+            hasLyrics: hasLyrics,
             lines: lines,
             updatedAt: now
         )
-        TodayWidgetStore.save(widgetSnapshot)
+        let writtenGroups = TodayWidgetStore.save(widgetSnapshot)
+        let writtenText = writtenGroups.isEmpty ? "写入失败（无可用 App Group 容器）" : writtenGroups
+        widgetBridgeStatus = "写入 \(Self.bridgeClock.string(from: now)) → \(writtenText)\n候选：\(TodayWidgetStore.bridgeDiagnostic())"
         lastWidgetLineText = currentText
         lastWidgetTrackKey = snapshot.cacheKey
         lastWidgetArtworkCount = artworkCount
         lastWidgetIsPlaying = snapshot.isPlaying
         lastWidgetPublishAt = now
     }
+
+    private static let bridgeClock: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm:ss"
+        return formatter
+    }()
 
     // MARK: - 轮询与决策
 
@@ -488,10 +503,8 @@ final class LyricsCoordinator {
             Task { await loadLyrics(for: snapshot) }
         }
 
-        // 负一屏 / 桌面小组件：即使未开启实时活动，也把当前歌曲与歌词快照写入 App Group。
-        if let current = lyrics {
-            publishWidgetIfNeeded(snapshot: snapshot, lyrics: current, now: Date())
-        }
+        // 负一屏 / 桌面小组件：即使未开启实时活动或歌词尚未匹配，也把当前歌曲与歌词快照写入 App Group。
+        publishWidgetIfNeeded(snapshot: snapshot, lyrics: lyrics, now: Date())
         guard isActive else { return }
         // 静音音频保活被系统中断后自愈：每次 tick 检查，停了就重新激活并播放。
         keepAlive.ensureRunning()
