@@ -831,7 +831,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
 				CODE_SIGN_ENTITLEMENTS = "MusicIsland/MusicIsland.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "8";
+				CURRENT_PROJECT_VERSION = "9";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIsland/Info.plist";
@@ -855,7 +855,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
 				CODE_SIGN_ENTITLEMENTS = "MusicIsland/MusicIsland.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "8";
+				CURRENT_PROJECT_VERSION = "9";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIsland/Info.plist";
@@ -878,7 +878,7 @@
 				APPLICATION_EXTENSION_API_ONLY = "YES";
 				CODE_SIGN_ENTITLEMENTS = "MusicIslandLiveActivity/MusicIslandLiveActivity.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "8";
+				CURRENT_PROJECT_VERSION = "9";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIslandLiveActivity/Info.plist";
@@ -902,7 +902,7 @@
 				APPLICATION_EXTENSION_API_ONLY = "YES";
 				CODE_SIGN_ENTITLEMENTS = "MusicIslandLiveActivity/MusicIslandLiveActivity.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "8";
+				CURRENT_PROJECT_VERSION = "9";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIslandLiveActivity/Info.plist";
@@ -926,7 +926,7 @@
 				APPLICATION_EXTENSION_API_ONLY = "YES";
 				CODE_SIGN_ENTITLEMENTS = "MusicIslandWidget/MusicIslandWidget.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "8";
+				CURRENT_PROJECT_VERSION = "9";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIslandWidget/Info.plist";
@@ -950,7 +950,7 @@
 				APPLICATION_EXTENSION_API_ONLY = "YES";
 				CODE_SIGN_ENTITLEMENTS = "MusicIslandWidget/MusicIslandWidget.entitlements";
 				CODE_SIGN_STYLE = "Automatic";
-				CURRENT_PROJECT_VERSION = "8";
+				CURRENT_PROJECT_VERSION = "9";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_FILE = "MusicIslandWidget/Info.plist";
