@@ -94,8 +94,8 @@
 | H1 | 静态自检 | python3 tools/check_project.py --skip-shots | PASS 全绿 | PASS 26 / WARN 0 / FAIL 0（v1.7.1 起 32 项契约+2 模拟） | 静态 |
 | H2 | 三 target/依赖/嵌入 | check_project (c)(e) | App 18/LiveActivity 13/TodayWidget 7；依赖 2 扩展 | PASS | 静态 |
 | H3 | App Group/Bundle ID | check_project (d) | 三份 entitlements 一致 | PASS | 静态 |
-| H4 | 最终 CI | 推送后 GitHub Actions | SUCCESS | v1.7.1 build 8：Run 212 SUCCESS（commit 48518826，Xcode 26.6 / iOS 26.5 SDK，2m18s）；v1.7 build-197 为 Run 197 SUCCESS | CI |
-| H5 | IPA 核验 | 解包 Info.plist | 主 App+两 appex 均 1.7.0/8；PlugIns 两个 | build-212 IPA 1,097,420 B，sha256 36e8994eb390e0d059f6110c1c0c257e7542221870526321fbde3e07b139d5fd；主 App `com.lorence.musicisland` + LiveActivity.appex + TodayWidget.appex 均 1.7.0/8 ✓ | CI+解包 |
+| H4 | 最终 CI | 推送后 GitHub Actions | SUCCESS | v1.7.2 build 9：Run 232 SUCCESS（commit b22b752，Xcode 26.6 / iOS 26.5 SDK，1m33s）；此前 v1.7.2 首推 Run 228 FAILURE（SecTask* 在 appex 作用域不可用，已改 dlsym 修复，见 #228）；v1.7.1 build 8：Run 212 SUCCESS；v1.7 build-197 为 Run 197 SUCCESS | CI |
+| H5 | IPA 核验 | 解包 Info.plist | 主 App+两 appex 均 1.7.0/9；PlugIns 两个 | build-232 IPA 1,115,476 B，sha256 44675179880db3eb66a29b7bffbf0be9f1728c97d900a3151893ea0d78204300；主 App `com.lorence.musicisland` + LiveActivity.appex + TodayWidget.appex 均 1.7.0/9 ✓，未签名；build-212 为 1.7.0/8（历史包勿当新版） | CI+解包 |
 
 
 ## I. v1.7.1 UI 精简（build 8，用户对 build-197 界面反馈）
@@ -112,8 +112,28 @@
 | I8 | build 号 1.7.0/8 | 读 project.yml/pbxproj + CI IPA plist | 三 target 均 1.7.0 / 8 | build-212 解包核验三 target 均 1.7.0/8 ✓（project.yml 3 处 + pbxproj 6 处 = 8） | CI+解包 |
 | I9 | 真机首页/设置页视觉与交互 | 真机打开首页看白卡只剩设置；进设置逐项点按；调偏移后锁屏生效；清缓存确认弹窗；诊断展开 | 与预览图一致、可点、无裁切 | PENDING DEVICE | 真机；替代=I1–I7 + 预览图 style-01 / v17-settings（设计 mock） |
 
+## J. v1.7.2 真机 4 缺陷修复（build 9，用户对 build-212 的实拍反馈）
+
+**背景**：用户 12-21 晚用 build-212（v1.7.1 build 8）在 iOS 27.3 真机提前复测，4 张实拍：①锁屏实时活动卡整张空白毛玻璃；②灵动岛极简态圆环内只剩单字「孩」「路」；③负一屏/桌面 systemSmall 小组件「暂无正在播放」；④设置页「播放」分组核对。用户补充：**主界面同曲《她已不再是那个女孩》有正常显示歌词** → 歌词匹配成功，问题在「主界面 → 锁屏 Live Activity / Widget 扩展」链路。
+
+| # | 项 | 怎么验 | 预期 | 实测 | 验证方式 |
+|---|----|--------|------|------|----------|
+| J1 | 锁屏卡不再空白（根因） | 走查 LyricsLiveActivity 锁屏闭包 + 静态契约 | 锁屏段无 TimelineView 包裹，直接 `LockScreenLyricsView(state: context.state)`；灵动岛段不动 | 契约命中：`LockScreenLyricsView(state: context.state)` 在；`dynamicIsland:` 之前无 `TimelineView(`；expanded/compact 仍用 TimelineView。根因：真机已确认锁屏不执行 TimelineView，v1.7 包裹导致整个闭包体不渲染 | 静态 + CI 编译 |
+| J2 | 锁屏空态文案明确 | 走查 LockScreenLyricsView / LyricTimeline | 无逐行歌词：当前句「暂无歌词」+ 次行指引「打开 MusicIsland 匹配歌词」；不会白卡 | 代码路径：`hasSynced = hasSyncedLyrics && !window.isEmpty`；false 时 previous=nil、next=指引；true 时三行正常；current=currentText（空/无行→「暂无歌词」） | 静态 |
+| J3 | 锁屏行切换仍更新 | 走查 shouldPush / tick | 行索引变化立即推 + 播放中 2.5s 心跳 + drift>2s + 播放态变化 | 既有逻辑未改（`displayLineIndex != lastPushedLineIndex`、`isPlaying ? 2.5 : 20.0`、`drift > 2.0`）；j 模拟最大延迟 0.30s ≤1s | 静态 + 模拟 |
+| J4 | 极简单字根因（空格入窗） | 走查 compactSnippet + LRCLIB 同步歌词 | 空白不计入步进窗，2 字窗恒为 2 个实字 | LRCLIB #39088562 歌词含空格断句：「她相信一切会有 更好的安排」「當我回頭望 我走過好漫長的路」「那一夜那個女孩 她再也不會回來」；旧窗口滑到「空格+字/字+空格」只剩 1 可见字（孩/路）。现 `filter { !$0.isWhitespace }` 后切窗 | 静态 + 数据比对 |
+| J5 | 极简态排版防截断 | 走查 IslandMinimal + 预览 mock | 10pt bold + fixedSize + 遮罩 0.46；无歌词窄窗显示「无词」 | 契约命中；v17-island-minimal.png 重渲染（设计 mock，显示 2 字「我对」） | 静态 + 预览 |
+| J6 | 紧凑态同步受益 | 走查 IslandCompactLeading | 3 字步进窗同样剔除空白 | 共用 `compactSnippet`，maxChars=3/44pt 不变 | 静态 |
+| J7 | App Group 候选解析 | 走查 IslandTheme | Info `MusicIslandAppGroup` → 签名 entitlements（SecTask，dlsym）→ `ALTAppGroups` → 默认；去重保序；失败安全 [] | 契约命中；CI #228 暴露 appex 直接引用 SecTask* 编译失败 → 改 dlopen+dlsym（#232 编译通过）；`appGroupID = candidates.first` | 静态 + CI |
+| J8 | 小组件镜像写/扫读 | 走查 TodayWidgetStore | 写：逐候选（仅 containerURL 可用）UserDefaults.set+synchronize + 原子写容器 JSON；读：逐候选两通道取 updatedAt 最新；clear 同清理 | 契约命中；`save` 返回写入成功的 group 串；文件 `today-widget-snapshot.json` | 静态 + CI |
+| J9 | 歌词未匹配也落快照 + 诊断上屏 | 走查 Coordinator / SettingsView | lyrics=nil 仍写快照（hasLyrics=false；标题/歌手可显）；设置页诊断区显示「小组件桥接：…」 | 契约命中：`publishWidgetIfNeeded(snapshot: snapshot, lyrics: lyrics, now: Date())`、`firstPublish`、`TodayWidgetStore.save(widgetSnapshot)` 返回值写 `widgetBridgeStatus`；SettingsView 诊断 DisclosureGroup 含该行 | 静态 |
+| J10 | 小组件空态文案 | 走查 MusicIslandWidget | 无快照：「暂无正在播放」+「轻点打开 MusicIsland 播放并刷新歌词」；快照无歌词：「暂无歌词」 | 代码走查（EmptyTodayWidgetView / WidgetSnapshot.currentText） | 静态 |
+| J11 | 设置页「播放」分组 | 走查 SettingsView | 首组 header「播放」+ 5 行（翻译/繁简/保活/车载/引导），位于偏移校准之前 | SettingsView 首 Section（L34–57）；截图 4 为下滚中段未入镜，无需改动 | 静态 |
+| J12 | build 号 1.7.0/9 | project.yml/pbxproj + 解包 IPA | 三 target 均 1.7.0/9，两 appex，未签名 | build-232 IPA 解包：主 App / LiveActivity.appex / TodayWidget.appex 均 1.7.0/9；project.yml 3 处 + pbxproj 6 处；未签名 ✓ | CI + 解包 |
+| J13 | 真机复测（锁屏/灵动岛/小组件） | 真机装 build-232：Apple Music 播《她已不再是那个女孩》→ 锁屏看三行歌词+极细进度线+时间+刷新键；桌面/锁屏看灵动岛极简态/紧凑态 2–3 个实字；负一屏与桌面看 systemSmall 歌名歌手+当前句；若小组件仍空，进设置→诊断（开发者）展开看「小组件桥接」行并截图回报 | 与预期一致 | PENDING DEVICE | 真机；替代=J1–J12 |
+
 ## 结论（发布准入用）
 
-- 静态/模拟/CI 可验项：本轮全部通过（H4/H5 以本轮最终 CI 回写为准）。
-- 真机项：A7/A8/A9/A10/B4/C8/D4/E5/F6/G10 + v1.7.1 I9 共 11 组 PENDING DEVICE，替代验证已给，12/23 晚用户按本清单复测。
-- 吏部核查结论与发布投票记录见交付说明（docs/RELEASE-REVIEW-v1.7.md）。
+- 静态/模拟/CI 可验项：本轮全部通过（H4/H5 已回写 build-232；J 节 J1–J12 全部静态/CI 可验结论）。
+- 真机项：A7/A8/A9/A10/B4/C8/D4/E5/F6/G10 + v1.7.1 I9 + v1.7.2 J13 共 12 组 PENDING DEVICE，替代验证已给，12/23 晚用户按本清单复测。
+- 吏部核查结论与发布投票记录见交付说明（docs/RELEASE-REVIEW-v1.7.md 第三轮）。
