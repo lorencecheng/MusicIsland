@@ -623,6 +623,26 @@ def main():
          and "实时活动" in root and "后台保活" in root),
         ("清缓存二次确认",
          "confirmationDialog" in settings and "isClearCacheConfirmPresented" in settings),
+        # v1.7.1（build 8）首页精简 + 设置页清理
+        ("首页无单主题说明行（唯一外观/苹果白色玻璃/AppearanceSwatch 已移除）",
+         'Text("唯一外观' not in root and 'AppearanceSwatch(' not in root
+         and "IslandTheme.whiteGlass.displayName" not in root and "slider.horizontal.3" in root
+         and "circle.lefthalf.filled" not in root),
+        ("首页白卡仅保留设置入口（无内联偏移行重复）",
+         "偏移校准 · 繁简转换 · 歌词匹配" in root and "offsetControls" not in root
+         and root.count("private var infoCard") == 1 and "NavigationLink {\n            SettingsView(coordinator: coordinator)" in root),
+        ("设置页移除无效的像素滚动开关（P3/P8 不做滚动，开关无读取点）",
+         "像素滚动" not in settings and "marqueeScrollEnabled" not in settings
+         and "marqueeScrollEnabled" not in coord and "marqueeScrollKey" not in settings),
+        ("设置页精简分组（播放/偏移校准/歌词匹配/诊断折叠；歌词源状态与缓存歌曲行已合并）",
+         'Text("播放")' in settings and 'Text("歌词偏移校准（按歌曲记住）")' in settings
+         and 'Text("歌词匹配")' in settings and 'Text("诊断（开发者）")' in settings
+         and "歌词源状态" not in settings and "缓存歌曲" not in settings
+         and "已缓存 \(coordinator.cachedSongCount) 首" in settings),
+        ("工程 build 号已升到 8（MARKETING_VERSION 保持 1.7.0）",
+         'CURRENT_PROJECT_VERSION: "8"' in read("project.yml")
+         and 'CURRENT_PROJECT_VERSION = "8";' in read("MusicIsland.xcodeproj/project.pbxproj")
+         and 'MARKETING_VERSION: "1.7.0"' in read("project.yml")),
     ]
     j_failed = [name for name, okk in j_checks if not okk]
     if j_failed:
