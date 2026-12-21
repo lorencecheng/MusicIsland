@@ -639,7 +639,7 @@ def main():
          'Text("播放")' in settings and 'Text("歌词偏移校准（按歌曲记住）")' in settings
          and 'Text("歌词匹配")' in settings and 'Text("诊断（开发者）")' in settings
          and "歌词源状态" not in settings and "缓存歌曲" not in settings
-         and "已缓存 \(coordinator.cachedSongCount) 首" in settings),
+         and "已缓存 \\(coordinator.cachedSongCount) 首" in settings),
         ("工程 build 号已升到 9（MARKETING_VERSION 保持 1.7.0）",
          'CURRENT_PROJECT_VERSION: "9"' in read("project.yml")
          and 'CURRENT_PROJECT_VERSION = "9";' in read("MusicIsland.xcodeproj/project.pbxproj")
