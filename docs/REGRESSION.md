@@ -94,8 +94,8 @@
 | H1 | 静态自检 | python3 tools/check_project.py --skip-shots | PASS 全绿 | PASS 26 / WARN 0 / FAIL 0（v1.7.1 起 32 项契约+2 模拟） | 静态 |
 | H2 | 三 target/依赖/嵌入 | check_project (c)(e) | App 18/LiveActivity 13/TodayWidget 7；依赖 2 扩展 | PASS | 静态 |
 | H3 | App Group/Bundle ID | check_project (d) | 三份 entitlements 一致 | PASS | 静态 |
-| H4 | 最终 CI | 推送后 GitHub Actions | SUCCESS | Run 192 SUCCESS（commit e6e23e3b，Xcode 26.6/iOS 26.5 SDK，1m59s）；183/184 失败已整改闭环；文档批最终 run 代码等价 | CI |
-| H5 | IPA 核验 | 解包 Info.plist | 主 App+两 appex 均 1.7.0/7；PlugIns 两个 | build-192 IPA 1,107,144 B，sha256 e6be8f1d…；主 App+LiveActivity.appex+TodayWidget.appex 均 1.7.0/7，PlugIns 两个 ✓ | CI+解包 |
+| H4 | 最终 CI | 推送后 GitHub Actions | SUCCESS | v1.7.1 build 8：Run 212 SUCCESS（commit 48518826，Xcode 26.6 / iOS 26.5 SDK，2m18s）；v1.7 build-197 为 Run 197 SUCCESS | CI |
+| H5 | IPA 核验 | 解包 Info.plist | 主 App+两 appex 均 1.7.0/8；PlugIns 两个 | build-212 IPA 1,097,420 B，sha256 36e8994eb390e0d059f6110c1c0c257e7542221870526321fbde3e07b139d5fd；主 App `com.lorence.musicisland` + LiveActivity.appex + TodayWidget.appex 均 1.7.0/8 ✓ | CI+解包 |
 
 
 ## I. v1.7.1 UI 精简（build 8，用户对 build-197 界面反馈）
@@ -109,7 +109,7 @@
 | I5 | 设置页分组与合并 | 走查 SettingsView List | 播放 / 歌词偏移校准（按歌曲记住）/ 歌词匹配 / 诊断（开发者）四组；清空缓存行尾「已缓存 N 首」；无 歌词源状态/缓存歌曲 独立行 | 契约命中（4 个 header + 已缓存文案 + 两行不存在） | 静态 |
 | I6 | 设置页诊断折叠 | 走查 SettingsView | DisclosureGroup 折叠，说明精简为一句 | `诊断（开发者）` header + `播放进度诊断` Label + DisclosureGroup | 静态 |
 | I7 | 清缓存二次确认仍可用 | 走查 confirmationDialog | 仍带首数计数与封面不受影响说明 | 契约命中 | 静态 |
-| I8 | build 号 1.7.0/8 | 读 project.yml/pbxproj + CI IPA plist | 三 target 均 1.7.0 / 8 | 待本轮 CI 回写 | CI+解包 |
+| I8 | build 号 1.7.0/8 | 读 project.yml/pbxproj + CI IPA plist | 三 target 均 1.7.0 / 8 | build-212 解包核验三 target 均 1.7.0/8 ✓（project.yml 3 处 + pbxproj 6 处 = 8） | CI+解包 |
 | I9 | 真机首页/设置页视觉与交互 | 真机打开首页看白卡只剩设置；进设置逐项点按；调偏移后锁屏生效；清缓存确认弹窗；诊断展开 | 与预览图一致、可点、无裁切 | PENDING DEVICE | 真机；替代=I1–I7 + 预览图 style-01 / v17-settings（设计 mock） |
 
 ## 结论（发布准入用）
