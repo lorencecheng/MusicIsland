@@ -639,7 +639,7 @@ def main():
          'Text("播放")' in settings and 'Text("歌词偏移校准（按歌曲记住）")' in settings
          and 'Text("歌词匹配")' in settings and 'Text("诊断（开发者）")' in settings
          and "歌词源状态" not in settings and "缓存歌曲" not in settings
-         and "已缓存 \\(coordinator.cachedSongCount) 首" in settings),
+         and "已缓存 \(coordinator.cachedSongCount) 首" in settings),
         ("工程 build 号已升到 9（MARKETING_VERSION 保持 1.7.0）",
          'CURRENT_PROJECT_VERSION: "9"' in read("project.yml")
          and 'CURRENT_PROJECT_VERSION = "9";' in read("MusicIsland.xcodeproj/project.pbxproj")
@@ -655,11 +655,12 @@ def main():
         ("极简态 2 字窗固定尺寸不截断（fixedSize + 10pt）",
          "maxChars: 2" in compact and "fixedSize(horizontal: true, vertical: false)" in compact
          and ".font(.system(size: 10, weight: .bold))" in compact),
-        ("小组件 App Group 候选解析（签名 entitlements 优先 + Info 注入 + 默认值）",
+        ("小组件 App Group 候选解析（签名 entitlements 优先 + Info 注入 + 默认值；appex 可编译的 dlsym 取符号）",
          "appGroupCandidates" in read("Shared/IslandTheme.swift")
-         and "SecTaskCreateFromSelf" in read("Shared/IslandTheme.swift")
-         and "SecTaskCopyValueForEntitlements" in read("Shared/IslandTheme.swift")
-         and "com.apple.security.application-groups" in read("Shared/IslandTheme.swift")),
+         and 'dlsym(handle, "SecTaskCreateFromSelf")' in read("Shared/IslandTheme.swift")
+         and 'dlsym(handle, "SecTaskCopyValueForEntitlements")' in read("Shared/IslandTheme.swift")
+         and "com.apple.security.application-groups" in read("Shared/IslandTheme.swift")
+         and "import Security" not in read("Shared/IslandTheme.swift")),
         ("TodayWidgetStore 多候选镜像写 + 扫描读最新（UserDefaults + 容器文件 + synchronize）",
          "candidateGroupIDs" in read("Shared/WidgetSnapshot.swift")
          and "today-widget-snapshot.json" in read("Shared/WidgetSnapshot.swift")
