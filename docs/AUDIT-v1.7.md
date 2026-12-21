@@ -59,7 +59,7 @@
 | 项 | 本轮（build 9） | 说明 |
 |----|----------------|------|
 | 子代理 | 2（推送代理 s_000D6boIMro、吏部核查代理 s_000D6boe1k2 均跨轮复用，未新建） | 诊断/改码/文档/预览重渲染由丞相在同一上文完成，按角色标注代行 |
-| CI 触发 | 2 次有效终态：Run 228 FAILURE（SecTask* appex 不可用）+ Run 232 SUCCESS；另 #229–#231 为纠偏推送被后续 push cancelled | 首次 12 文件批推送（#228 编译失败 1 次）→ 定位 appex 限制 → 改 dlopen+dlsym 仅推 2 文件（IslandTheme.swift + check_project.py）→ #232 绿；推送中 2 处字节自纠（注释重复行/反斜杠）各触发一次取消级 run |
+| CI 触发 | 2 次有效终态：Run 228 FAILURE（SecTask* appex 不可用）+ Run 232 SUCCESS；另 #229–#231 为纠偏推送被后续 push cancelled；文档批 #233–#238 被 concurrency 取消，#239 因 GitHub 托管 runner 容量未领取（基础设施失败，未执行任何步骤，非代码/契约失败） | 首次 12 文件批推送（#228 编译失败 1 次）→ 定位 appex 限制 → 改 dlopen+dlsym 仅推 2 文件（IslandTheme.swift + check_project.py）→ #232 绿；推送中 2 处字节自纠（注释重复行/反斜杠）各触发一次取消级 run；文档批（7 文件）后置收尾 |
 | 主代理编辑 | 9 个 Swift 文件 + 2 个工程文件 + check_project.py + preview.html mock，分批 Edit 完成；docs 4 份 + README 追加 | 批处理编辑 |
 | 静态自检 | 4 次（改码后、追加契约后、dlsym 修订后、文档回写后）均 PASS 26 / WARN 0 / FAIL 0（38 项契约 + 2 模拟） | 左移质检 |
 | 预览重渲染 | 1 次（render_style_previews.py 全量重渲染，同步 ui-preview/v17） | 仅 minimal mock 文案变化，其余等价 |
