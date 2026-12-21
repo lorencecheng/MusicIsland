@@ -134,3 +134,48 @@
 - IPA：MusicIsland-unsigned-build192.ipa，1,107,144 B，sha256 e6be8f1dc0d3dae3134489304a4f4cee6874e0b6e84d47a902d17a5e134a8d6c；主 App + MusicIslandLiveActivity.appex + MusicIslandTodayWidget.appex 均 1.7.0/7。
 - 受限宽度自适应（P11/C3）：iOS 27 SDK 门控未编入本包，固定 3 字/44pt 运行；待 iOS 27 SDK 构建启用后真机复核（PENDING DEVICE）。
 - 文档批（本核查记录 + REGRESSION H4/H5 + AUDIT）随后推送触发最终 run，代码与 build-192 一致，IPA 功能等价。
+
+
+---
+
+# 第二轮：v1.7.1（build 8）UI 精简修订 · 复核与发布投票（2026-12-21 晚）
+
+**触发**：用户对 build-197 候选包的界面反馈（截图 IMG_5386）：① 首页底部「苹果白色玻璃｜唯一外观 · 明亮通透 · 系统级玻璃」说明卡画蛇添足，整行移除只留「设置」入口，并复核首页其他单主题冗余文案；② 设置页逐项审查清理，产出并落地「保留 / 合并 / 移除（含理由）」清单，分组简洁、原生 HIG。范围：UI 文案/布局 + 设置页调整，出新 build（1.7.0 build 8），全流程 + 7 票投票。preview.html 远端残版用户未表态，本轮不处理、仅继续标注。
+
+## 九、吏部独立复核结论（v1.7.1）
+
+**无硬性错误，可进入 7 票投票。** `check_project.py --skip-shots` PASS 26 / WARN 0 / FAIL 0（32 项契约 + 2 数学模拟）。括号配平（RootView 126/126、SettingsView 94/94、Coordinator 161/161）；删除项无残留引用（offsetControls / marqueeScrollEnabled / AppearanceSwatch( / providerStatus UI 读取均为空）；I1–I7 逐项静态复核已落地（证据行号见吏部回执）；文档与版本 1.7.0/8 一致（project.yml 3 对 + pbxproj 6 对）。
+
+| 编号 | 级别 | 问题 | 处置 |
+|---|---|---|---|
+| N1 | 低（布局） | 「清空歌词缓存」行尾计数未可靠右对齐（内层 Spacer 在父 HStack 中可能塌缩） | 已改：`SettingsRowLabel` 增 `trailing` 参数，计数放在 Spacer 之后并等宽数字 |
+| N2 | 低（文档） | RULES.md 两条规则重复编号 10 | 已改：深色对比度规则改 11 |
+| N3 | 低（文档漂移） | REQUIREMENTS 交付物仍写 1.7.0/7；README 仍称图标为占位无图片 | 已改：1.7.0/8；README 改为 CI 现画 1024 图标说明 |
+| N4 | 备注 | 死代码残留：IslandTheme.marqueeSpeed/marqueeScrollKey、Coordinator.selectTheme、providerStatus、ThemeGalleryView.swift | 编译无害，列入后续清理批次，本轮不阻断 |
+| N5 | 备注 | RootView/SettingsView 头注释仍标 v1.4 | 已改 v1.7.1 |
+| N6 | 备注 | 编号跳号 | 核实 REGRESSION I 节 I8 已存在，无需改 |
+
+## 十、最终候选包证据（build-212，v1.7.1 代码冻结）
+
+- CI：Run 212 SUCCESS，https://github.com/lorencecheng/MusicIsland/actions/runs/50698384015 ，commit 48518826，2m18s，Xcode 26.6 / iOS 26.5 SDK。
+- Release：https://github.com/lorencecheng/MusicIsland/releases/tag/build-212
+- IPA：MusicIsland-unsigned-build212.ipa，1,097,420 B，sha256 36e8994eb390e0d059f6110c1c0c257e7542221870526321fbde3e07b139d5fd。
+- 解包核验（丞相独立复核）：主 App `com.lorence.musicisland`、`MusicIslandLiveActivity.appex`、`MusicIslandTodayWidget.appex` 均 **1.7.0 / 8**，PlugIns 两个 appex 齐全。
+- 推送回读：11 个变更文件（RootView/SettingsView/LyricsCoordinator/project.yml/pbxproj/check_project/render_style_previews/README/REQUIREMENTS/RULES/REGRESSION）远端 blob SHA 与磁盘一致；preview.html 未推（用户本轮不处理）。
+- 受限宽度自适应仍按 `MUSICISLAND_IOS27_SDK` 门控未编入（iOS 26.5 SDK），固定 3 字/44pt，C3/I9 真机项 PENDING DEVICE。
+
+## 十一、第二轮发布投票（7 票：丞相 2 + 礼/工/兵/吏/户各 1；同意 ≥4 通过）
+
+**准入核查**：吏部无未闭环硬错（N1/N2/N3/N5 已改，N4/N6 备注）✓；REGRESSION 逐条有结论，新增 I1–I9（I9 真机 PENDING DEVICE+替代验证）✓；户部第二轮台账就绪 ✓。
+
+| 投票方 | 票向 | 理由（≤80 字） |
+|---|---|---|
+| 丞相 · 票一 | 同意 | 用户两点反馈逐项落地：首页只留设置入口、设置页四组精简，符合原生 HIG。 |
+| 丞相 · 票二 | 同意 | CI 212 绿、IPA 1.7.0/8 三 target 核验通过，真机项如实 PENDING，赶在 12/23 复测前。 |
+| 礼部 | 同意 | 规则 10 已沉淀「单主题不解释主题/无读取点开关移除」，回归 I 节 9 项齐备。 |
+| 工部 | 同意 | 本轮为文案与信息架构精简，无新引入第三方/外部方案，无闭门造车风险。 |
+| 兵部 | 同意 | 契约检 32 项+2 模拟全绿，删除项无悬空引用，Swift 括号配平，改动限既有文件。 |
+| 吏部 | 同意 | 无硬错；N1/N2/N3/N5 当场整改复核，N4 死代码列后续清理，不阻断本轮。 |
+| 户部 | 同意 | 1 次有效 CI、复用 2 代理、轻活代行，台账如实估算节约 35–45%，未删质量环节。 |
+
+**结果：7/7 同意 ≥4 → 通过。** 用户指示高于投票；12/23 晚用户真机复测为最终验收。
