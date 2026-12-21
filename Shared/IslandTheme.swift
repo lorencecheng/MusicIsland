@@ -9,6 +9,7 @@
 //
 
 import Foundation
+import Security
 import SwiftUI
 
 // MARK: - 风格枚举
@@ -60,6 +61,7 @@ public struct IslandPalette {
     public let faint: Color
     /// 描边色（上/下），用于模拟玻璃高光与暗边
     public let strokeTop: Color
+    /// 描边色（上/下）
     public let strokeBottom: Color
     /// 圆角
     public let cornerRadius: CGFloat
@@ -97,28 +99,59 @@ public enum MusicIslandConfig {
     /// 默认 App Group，必须与两份 entitlements 保持一致（tools/check_project.py 会核对这一行）。
     public static let defaultAppGroupID = "group.com.lorence.musicisland"
 
-    /// 运行时实际使用的 App Group。按优先级读取：
+    /// 运行时实际使用的 App Group（首选候选）。按优先级读取：
     /// 1. 本 bundle Info.plist 的 `MusicIslandAppGroup` —— CI 换 Bundle ID 或手动改 group 时注入；
-    /// 2. AltStore / SideStore 自签时写入的 `ALTAppGroups` —— 它们会把 group 名改成 `group.<原 id>.<TeamID>`；
-    /// 3. 默认值。
+    /// 2. **本进程已签名 entitlements 的 `com.apple.security.application-groups`**（v1.7.2 新增）——
+    ///    自签工具把 group 改写成 `group.<原 id>.<TeamID>` 时，这里读到的是当前进程真实可用的 group；
+    ///    App 与扩展各读自己的签名，不再依赖「只改主 App Info.plist」的 ALTAppGroups 注入；
+    /// 3. AltStore / SideStore 自签时写入的 `ALTAppGroups`；
+    /// 4. 默认值。
     ///
     /// 为什么需要这一层：用免费 Apple ID 在手机上自签时，签名工具不会沿用 IPA 里写死的 group 名，
-    /// 而是注册一个带 Team ID 的新 group 并写进 Info.plist。直接读常量会拿不到容器，
-    /// 主 App 写封面失败、Widget 读不到封面，只能退化成语义相同的强调色块。
+    /// 而是注册一个带 Team ID 的新 group。直接读常量会拿不到容器，
+    /// 主 App 写小组件快照 / 封面失败，扩展读不到，只能退化成「暂无正在播放」。
     /// 注意：`Bundle.main` 在两个 target 里各自指向自己的 bundle（App / .appex），互不影响。
     public static let appGroupID: String = {
-        let bundle = Bundle.main
-        if let custom = bundle.object(forInfoDictionaryKey: "MusicIslandAppGroup") as? String {
-            let trimmed = custom.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty { return trimmed }
-        }
-        if let altGroups = bundle.object(forInfoDictionaryKey: "ALTAppGroups") as? [String],
-           let first = altGroups.first,
-           !first.isEmpty {
-            return first
-        }
-        return defaultAppGroupID
+        appGroupCandidates.first ?? defaultAppGroupID
     }()
+
+    /// 所有可能用到的 App Group（去重、保序）。
+    /// v1.7.2：主 App 写快照时逐个候选镜像（UserDefaults + 容器文件），扩展读取时逐个候选扫描取最新，
+    /// 覆盖「签名工具改写了 group 名 / 只给主 App 注入 ALTAppGroups / 两边解析结果不一致」的场景。
+    public static let appGroupCandidates: [String] = {
+        var out: [String] = []
+        func add(_ raw: String?) {
+            guard let raw else { return }
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, !out.contains(trimmed) else { return }
+            out.append(trimmed)
+        }
+        let bundle = Bundle.main
+        add(bundle.object(forInfoDictionaryKey: "MusicIslandAppGroup") as? String)
+        for group in signedEntitlementGroups() { add(group) }
+        if let altGroups = bundle.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] {
+            for group in altGroups { add(group) }
+        }
+        add(defaultAppGroupID)
+        return out
+    }()
+
+    /// 读取本进程代码签名里的 App Group 列表（自签工具改写 group 名时以它为准）。
+    /// SecTaskCreateFromSelf / SecTaskCopyValueForEntitlements 为 Security.framework 公开 API，
+    /// 主 App 与 App Extension 均可调用（extension-safe）。
+    private static func signedEntitlementGroups() -> [String] {
+        guard let task = SecTaskCreateFromSelf(nil) else { return [] }
+        var error: Unmanaged<CFError>?
+        guard let raw = SecTaskCopyValueForEntitlements(
+            task,
+            "com.apple.security.application-groups" as CFString,
+            &error
+        ) else { return [] }
+        let value = raw.takeRetainedValue()
+        if let groups = value as? [String] { return groups }
+        if let array = value as? NSArray { return array.compactMap { $0 as? String } }
+        return []
+    }
     /// 封面缓存子目录
     public static let artworkFolder = "Artwork"
     /// 当前风格在 App Group UserDefaults 里的 key
