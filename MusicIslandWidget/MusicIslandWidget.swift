@@ -303,7 +303,7 @@ private struct EmptyTodayWidgetView: View {
             Text("暂无正在播放")
                 .font(.system(size: 14, weight: .bold))
                 .foregroundColor(TodayWidgetPalette.ink)
-            Text("打开 MusicIsland 播放音乐后显示歌词")
+            Text("轻点打开 MusicIsland 播放并刷新歌词")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundColor(TodayWidgetPalette.secondary)
                 .multilineTextAlignment(.center)
