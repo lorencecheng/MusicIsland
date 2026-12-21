@@ -640,15 +640,16 @@ def main():
          and 'Text("歌词匹配")' in settings and 'Text("诊断（开发者）")' in settings
          and "歌词源状态" not in settings and "缓存歌曲" not in settings
          and "已缓存 \\(coordinator.cachedSongCount) 首" in settings),
-        ("工程 build 号已升到 9（MARKETING_VERSION 保持 1.7.0）",
+        ("工程 build 号已升到 9（MARKETING_VERSION 1.7.0，project.yml 与 pbxproj 双侧核对）",
          'CURRENT_PROJECT_VERSION: "9"' in read("project.yml")
          and 'CURRENT_PROJECT_VERSION = "9";' in read("MusicIsland.xcodeproj/project.pbxproj")
-         and 'MARKETING_VERSION: "1.7.0"' in read("project.yml")),
+         and 'MARKETING_VERSION: "1.7.0"' in read("project.yml")
+         and 'MARKETING_VERSION = "1.7.0";' in read("MusicIsland.xcodeproj/project.pbxproj")),
         # v1.7.2（build 9）真机 4 缺陷修复契约
         ("锁屏空态文案明确（无逐行歌词时给指引，不留白卡）",
-         'return "暂无歌词"' in lock or 'currentDateOverride ?? Date()' in lock
-         and "打开 MusicIsland 匹配歌词" in lock
-         and 'hasSynced ? LyricTimeline.nextText' in lock),
+         'hasSynced ? LyricTimeline.nextText(state: state, at: now) : "打开 MusicIsland 匹配歌词"' in lock
+         and "state.hasSyncedLyrics && !state.window.isEmpty" in lock
+         and 'current.isEmpty ? "暂无歌词" : current' in lock),
         ("灵动岛步进窗剔除空白字符（防「空格+字」窗口只剩单字）",
          "filter { !$0.isWhitespace }" in read("MusicIslandLiveActivity/LyricTimeline.swift")
          and 'limit <= 2 ? "无词" : "暂无歌词"' in read("MusicIslandLiveActivity/LyricTimeline.swift")),
