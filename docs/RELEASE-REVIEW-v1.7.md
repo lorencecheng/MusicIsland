@@ -179,3 +179,57 @@
 | 户部 | 同意 | 1 次有效 CI、复用 2 代理、轻活代行，台账如实估算节约 35–45%，未删质量环节。 |
 
 **结果：7/7 同意 ≥4 → 通过。** 用户指示高于投票；12/23 晚用户真机复测为最终验收。
+
+---
+
+# 第三轮：v1.7.2（build 9）真机 4 缺陷修复 · 复核与发布投票（2026-12-21 晚）
+
+**触发**：用户 12-21 晚用 build-212（v1.7.1 build 8）在 iOS 27.3 真机提前复测，4 张实拍（20:53–20:54，Apple Music 播 DIOR 大颖《她已不再是那个女孩》3:51 / -1:06）：① 锁屏实时活动卡整张空白毛玻璃；② 灵动岛极简态圆环内只剩单字「孩」/「路」；③ 负一屏/桌面 systemSmall 小组件「暂无正在播放」；④ 设置页「播放」分组顺带核对。用户补充关键信息：**主界面同曲有正常显示歌词** → 歌词匹配成功，问题在「主界面 → 锁屏 Live Activity / Widget 扩展」数据传递与兜底渲染链。
+
+## 十二、诊断根因（代码走查 + 截图放大 + 歌词源比对）
+
+| # | 现象 | 根因 | 证据 |
+|---|---|---|---|
+| D1 | 锁屏卡空白毛玻璃（无三行/进度/时间/空态） | v1.7 把整张锁屏卡包进 `TimelineView(.periodic(from:by:0.5)) { LockScreenLyricsView(state:currentDateOverride: timeline.date) }`；真机已确认 Live Activity 在锁屏/黑屏下**不执行 TimelineView** → 闭包体从未求值，卡片只剩系统 `activityBackgroundTint`。同刻灵动岛极简态（同样 TimelineView）有内容，说明仅锁屏场景不执行 | LyricsLiveActivity.swift v1.7 改动；用户补充主界面有歌词；设置页诊断 elapsed=214.7s/playing=1 正常 |
+| D2 | 极简态只剩单字「孩」/「路」 | `compactSnippet` 把歌词行里的空格/全角空格当字符计入步进窗口；歌词行含空格断句（LRCLIB #39088562：「她相信一切会有 更好的安排」「當我回頭望 我走過好漫長的路」「那一夜那個女孩 她再也不會回來」），窗口滑到「空格+字 / 字+空格」时整窗只剩 1 个可见字（尾字「孩」「路」） | 截图放大：29pt 圆环 + 进度环 + 居中单字 = IslandMinimal；LRCLIB 同步歌词逐行核对 |
+| D3 | 小组件「暂无正在播放」 | ①自签工具改写 App Group 名时旧实现只读 Info `ALTAppGroups`（通常只注入主 App，TodayWidget appex 读不到）→ App/扩展 group 不一致；②`UserDefaults.set` 未 `synchronize()`，跨进程读取可能撞上未落盘旧值；③`publishWidgetIfNeeded` 只在 `lyrics != nil` 时写，歌词匹配前完全不落快照 | 用户截图 2/3/4；代码原文 |
+| D4 | 设置页「播放」分组 | 首组 header `Text("播放")` + 5 行（翻译/繁简/保活/车载/引导）在偏移校准之上，代码存在正常；截图 4 为下滚中段未入镜 | SettingsView L34–57；无需改动 |
+
+## 十三、吏部独立复核结论（v1.7.2）
+
+**无未闭环硬错，可进入 7 票投票。** CI #232 SUCCESS 为真实编译通过硬证据；`check_project.py --skip-shots` PASS 26 / WARN 0 / FAIL 0（38 项契约 + 2 模拟）；IPA 三 target 均 1.7.0/9、双 appex、未签名、sha256 与描述一致；dlsym 桥接类型/桥接/下标边界/暂停态/多候选读写逐项通过；未验项如实列 PENDING DEVICE。改进项与处置：
+
+| 编号 | 级别 | 问题 | 处置 |
+|---|---|---|---|
+| M1 | 低（契约放水风险） | 「锁屏空态文案」契约用 `or` 弱化（`return "暂无歌词"` 命中即可放行），且 build 契约未断言 pbxproj 侧 MARKETING_VERSION | 已整改：改为三条全 `and`（nextText 指引 + hasSynced 守卫 + current 兜底），并补 pbxproj `MARKETING_VERSION = "1.7.0";` 断言；复跑 PASS 26 / FAIL 0 |
+| M2 | 低（死代码，延续 build 8 N4，非本轮新增） | `providerStatus`（仅写无读）、`marqueeScrollKey/marqueeSpeed`、`AppearanceSwatch`、`selectTheme` 无调用方 | 编译无害，下轮清理，不阻断本轮 |
+| M3 | 低 | `clearCache()` 未调 `TodayWidgetStore.clear()`，小组件保留上一轨快照 | **裁决不改**：清缓存只清持久歌词缓存，内存歌词与小组件快照仍有效；若调 `clear()` 会让小组件掉回空态且因节流不再重写，反而更差。下轮发布自然覆盖 |
+| M4 | 备注（运行时路径） | SecTask 经 dlopen+dlsym 取符号，iOS 真机导出与 entitlements 读取无法本地验证；失败自动回退 [] → Info/默认 group，不崩 | 列 PENDING DEVICE（J13）：真机看设置→诊断「小组件桥接」行 groups 与容器✓✗ 回报 |
+| M5 | 备注（文档基线） | REQUIREMENTS 头部仍写 build 7 | 已整改：头部基线更新为 build 9（v1.7.1/v1.7.2 留痕 §8/§9） |
+| M6 | 备注（设计正确） | `save()` 以 containerURL 为门禁、未授权 group 不写默认偏好域 | 保留现状（正确取舍） |
+
+## 十四、最终候选包证据（build-232，v1.7.2 build 9 代码冻结）
+
+- CI：Run 232 SUCCESS，https://github.com/lorencecheng/MusicIsland/actions/runs/50811419883 ，commit `b22b752`，1m33s，Xcode 26.6 Build 17F113 / iOS 26.5 SDK（0 errors；1 warning 为 Node.js 20 弃用提示）。
+- 首推 Run 228 FAILURE（1m41s，commit 7913605）：`SecTaskCreateFromSelf` / `SecTaskCopyValueForEntitlements` 在 TodayWidget appex 作用域找不到符号（NS_EXTENSION_UNAVAILABLE）→ 改 dlopen+dlsym 运行时取符号，仅重推 IslandTheme.swift + check_project.py；中间 #229–#231 被后续 push cancelled，终态以 #232 为准。
+- Release：https://github.com/lorencecheng/MusicIsland/releases/tag/build-232 （附件 `MusicIsland-unsigned.ipa`）
+- IPA：`MusicIsland-unsigned-build232.ipa`，1,115,476 B，sha256 `44675179880db3eb66a29b7bffbf0be9f1728c97d900a3151893ea0d78204300`。
+- 解包核验（丞相独立复核 + 吏部复核一致）：主 App `com.lorence.musicisland`、`MusicIslandLiveActivity.appex`、`MusicIslandTodayWidget.appex` 均 **1.7.0 / 9**，PlugIns 两 appex 齐全，未签名（无 `_CodeSignature` / `embedded.mobileprovision`）。
+- 推送回读：首轮 12 文件全部 YES（blob sha 见 `MusicIsland-CI-IPA-VERIFY-v1.7.2-build9.md`）；第二轮 2 文件 YES（IslandTheme 3d3b5f5c…、check_project 49a04347…）；文档批随后推送触发最终 run，App 代码与 build-232 一致、IPA 功能等价。
+- 预览：本地 preview.html 极简态 mock 改为 2 字 10pt + 遮罩 0.46 + 新说明，重渲染并同步 `ui-preview/v17/`（含 v17-island-minimal.png 等 14 项）；preview.html 远端残版仍按用户指示不处理。
+
+## 十五、第三轮发布投票（7 票：丞相 2 + 礼/工/兵/吏/户各 1；同意 ≥4 通过）
+
+**准入核查**：吏部无未闭环硬错（M1/M5 已整改，M2/M4/M6 备注，M3 有裁决理由）✓；REGRESSION 逐条有结论，新增 J1–J13（J13 真机 PENDING DEVICE + 替代验证）✓；户部第六节台账就绪 ✓。
+
+| 投票方 | 票向 | 理由（≤80 字） |
+|---|---|---|
+| 丞相 · 票一 | 同意 | 锁屏空白根因（TimelineView 包裹）直击真机证据，锁屏直渲 + 明确空态，优先解决最高级缺陷。 |
+| 丞相 · 票二 | 同意 | CI 232 绿、IPA 1.7.0/9 三 target 核验、吏部无硬错，赶在 12/23 复测前；真机项如实 PENDING。 |
+| 礼部 | 同意 | RULES 新增 12–14（锁屏禁包 TimelineView、切窗剔空白、跨进程多候选），REGRESSION J 节 13 项可执行可判定。 |
+| 工部 | 同意 | 本轮回退到既有系统 API + dlsym 兜底，无新增第三方依赖；#228 编译失败如实记录并修复，无闭门造车。 |
+| 兵部 | 同意 | 契约 38 项+2 模拟全绿（M1 整改后全 and），括号配平，改动限既有文件，dlsym 类型桥接经 CI 实证。 |
+| 吏部 | 同意 | 无未闭环硬错；M1/M5 整改复核闭环，M3 裁决合理，M2 死代码列下轮，J13 真机项如实标注。 |
+| 户部 | 同意 | 2 次 CI 终态（含 1 次必要编译纠错）、复用 2 代理、批处理编辑，台账估算节约 30–40%，未删质量环节。 |
+
+**结果：7/7 同意 ≥4 → 通过。** 无整改重投（M1/M5 为投票前当场整改）。用户指示高于投票；12/23 晚真机复测（含 J13）为最终验收，PENDING DEVICE 项以用户实测为准。
