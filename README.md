@@ -1,4 +1,6 @@
-# MusicIsland（v1.7.0 · build 8 · 苹果白色玻璃）
+# MusicIsland（v1.7.0 · build 9 · 苹果白色玻璃）
+
+> **v1.7.2 真机 4 缺陷修复（build 9，12-21 晚 build-212 真机复测反馈，覆盖下文旧说明）**：① **锁屏实时活动卡整张空白（P0）**：v1.7 把锁屏卡包进了 `TimelineView`，而真机确认 Live Activity 在锁屏/黑屏下不执行 TimelineView → 闭包体从未求值，整卡（歌词/进度/时间/空态）全消失、只剩系统毛玻璃。现锁屏卡**直接同步渲染**，歌词行由 App 逐句切换立即推送 + 播放中 2.5s 心跳补推，进度/时间仍由系统 `Text(timerInterval:)`/`ProgressView(timerInterval:)` 自走；无逐行歌词时显示「暂无歌词」+「打开 MusicIsland 匹配歌词」明确空态。② **灵动岛极简态只剩单字「孩」/「路」**：步进窗口把歌词行里的空格当字符计入（歌词行如「那一夜那個女孩 她再也不會回來」含空格断句），窗口滑到「空格+字」时只剩 1 个可见字。现 `compactSnippet` 先剔除全部空白字符再切窗；极简态 2 字窗改 10pt 加粗 + `fixedSize` 防容器压成单字；无歌词窄窗显示「无词」。③ **负一屏/桌面小组件「暂无正在播放」**：App Group 桥接加固——候选 group 顺序为 Info `MusicIslandAppGroup` → **进程签名 entitlements**（SecTask 读 `com.apple.security.application-groups`，自签改名也能拿到真实 group）→ `ALTAppGroups` → 默认；主 App 逐候选镜像写（UserDefaults + `synchronize()` + 容器 JSON 文件），扩展逐候选扫两条通道取最新；歌词未匹配也落快照；设置页「诊断（开发者）」新增「小组件桥接」诊断行。④ 设置页「播放」分组核实存在（首组 5 行），无需改动。版本 1.7.0 build 9（CURRENT_PROJECT_VERSION 8→9）；预览 mock 极简态文案同步。
 
 > **v1.7.1 UI 精简（build 8，12-21 候选包界面反馈修订，覆盖下文旧说明）**：① **首页去单主题说明卡**：移除「苹果白色玻璃｜唯一外观 · 明亮通透 · 系统级玻璃」整行（全 App 只有一个主题，无需展示说明），白卡只保留「设置」入口；② **首页去重复**：移除歌词区下方与设置页重复的内联偏移 ± 行，统一收敛到设置页「歌词偏移校准」；③ **设置页逐项清理**：移除无效的「像素滚动歌词」开关（P3/P8 已裁决不做滚动，开关无读取点）、移除低价值「歌词源状态」行、「缓存歌曲 N 首」并入「清空歌词缓存」行尾、诊断折叠进「诊断（开发者）」分组、精简过时说明文案；分组为 播放 / 歌词偏移校准（按歌曲记住）/ 歌词匹配 / 诊断（开发者）；④ 版本 1.7.0 build 8（MARKETING_VERSION 不变，CURRENT_PROJECT_VERSION 7→8）；⑤ 预览图更新 style-01-white-glass.png，新增 v17-settings.png（设计 mock）。
 > **v1.7 修复与新增（build 7，最高优先级，覆盖下文旧说明）**：
