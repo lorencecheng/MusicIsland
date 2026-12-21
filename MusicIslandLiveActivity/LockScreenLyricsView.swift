@@ -7,7 +7,8 @@
 //    卡片只放三行歌词：上一句（淡）/ 当前句（大字）/ 下一句（淡）。
 //  - 底部一条极细进度线 + 弱化时间 + 右下角小刷新键（仅作兜底）。
 //  - 时间/进度使用系统自走的 Text(timerInterval:) / ProgressView(timerInterval:)，
-//    歌词行由 App 在当前句切换时主动 activity.update；不依赖 Widget 端 TimelineView。
+//    歌词行由 App 在当前句切换时主动 activity.update；锁屏卡直接渲染（v1.7.2 起不再包 TimelineView，
+//    真机确认锁屏不执行 TimelineView，包裹会导致整卡空白）。
 //  - 卡片不设固定 minHeight，高度随歌词收紧，底部留足内边距，避免时间被圆角裁切。
 //
 
@@ -17,7 +18,7 @@ import SwiftUI
 struct LockScreenLyricsView: View {
 
     let state: LyricsActivityAttributes.ContentState
-    /// 由 TimelineView 的 context.date 传入；没有包裹时回退到当前时间。
+    /// 仅预览/测试可传入固定时刻；锁屏直接渲染时回退到求值瞬间的 Date()。
     var currentDateOverride: Date? = nil
 
     @Environment(\.colorScheme) private var colorScheme
@@ -33,9 +34,11 @@ struct LockScreenLyricsView: View {
 
     var body: some View {
         let now = currentDateOverride ?? Date()
-        let previousText = LyricTimeline.previousText(state: state, at: now)
+        let hasSynced = state.hasSyncedLyrics && !state.window.isEmpty
+        let previousText = hasSynced ? LyricTimeline.previousText(state: state, at: now) : nil
         let currentText = LyricTimeline.currentText(state: state, at: now)
-        let nextText = LyricTimeline.nextText(state: state, at: now)
+        // v1.7.2：无逐行歌词时给明确空态指引（不再出现任何空白卡）。
+        let nextText = hasSynced ? LyricTimeline.nextText(state: state, at: now) : "打开 MusicIsland 匹配歌词"
         let elapsedText = LyricsTimeFormat.clock(state.elapsed(at: now))
         let remaining = max(0, state.duration - state.elapsed(at: now))
 
