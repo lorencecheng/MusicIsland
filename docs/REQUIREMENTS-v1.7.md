@@ -1,6 +1,6 @@
 # MusicIsland v1.7 需求规格书（基线冻结版）
 
-版本：v1.7.0 / build 7 ｜ 基线冻结：2026-12-21 ｜ 责任岗：丞相
+版本：v1.7.0 / build 9（v1.7.1 build 8、v1.7.2 build 9 修订留痕见 §8/§9）｜ 基线冻结：2026-12-21 ｜ 责任岗：丞相
 来源：用户 2026-12-19 ～ 12-21 全部真机反馈与裁决（build-127 及之前版本）。
 本规格书经全岗需求评审后冻结；后续变更须重审并留痕（见文末评审记录）。
 
@@ -107,3 +107,28 @@
 | 设置页「歌词匹配」footer（仅无快照时提示） | 保留 | 条件文案，简洁 |
 | 首页「苹果白色玻璃」外观行 + AppearanceSwatch | 移除 | 单主题说明属画蛇添足（用户明确要求）；`ThemeGalleryView.swift` 中 AppearanceSwatch 不再被引用（保留文件不影响编译，列后续清理备注） |
 | 首页歌词区内联偏移 ± 行 | 移除 | 与设置页重复；首页更简洁 |
+
+---
+
+## 9. v1.7.2（build 9）真机复测 4 缺陷修复
+
+**触发**：用户 12-21 晚用 build-212（v1.7.1 build 8）真机提前复测，4 张 iOS 27.3 实拍截图（20:53–20:54，Apple Music 正在播放 DIOR 大颖《她已不再是那个女孩》，锁屏 3:51 / -1:06，总长约 4:57）。用户补充：**打开 MusicIsland 主界面该曲有正常显示歌词** → 歌词匹配成功，问题出在「主界面 → 锁屏 Live Activity / Widget 扩展」链路。
+
+**诊断根因（代码走查 + 截图放大 + 歌词源比对）**
+
+| # | 现象（build-212 真机） | 根因 | 证据 |
+|---|---|---|---|
+| D1 | 锁屏实时活动卡整张空白毛玻璃，无三行歌词、无进度线/时间、无空态文案 | v1.7 把整个锁屏卡包进 `TimelineView(.periodic(from:by:0.5)) { LockScreenLyricsView(state:currentDateOverride: timeline.date) }`；**真机已确认 Live Activity 在锁屏/黑屏下不执行 TimelineView**（`LyricsCoordinator` 注释与 RULES 二.1），闭包体从未求值 → 卡片只剩系统 `activityBackgroundTint` 毛玻璃。同刻灵动岛极简态（同样是 TimelineView）有内容，说明只有锁屏场景不执行 | `LyricsLiveActivity.swift` v1.7 改动；主界面同曲有歌词（用户补充）；设置页诊断 elapsed=214.7s/playing=1 正常 |
+| D2 | 灵动岛极简态圆环内只剩单字「孩」/「路」 | `LyricTimeline.compactSnippet` 把歌词行里的**空格/全角空格当字符计入步进窗口**；歌词行「她已不再是那个女孩」「……的路」等含空格断句（LRCLIB 同步歌词逐行核对：`她相信一切会有 更好的安排`、`當我回頭望 我走過好漫長的路`、`那一夜那個女孩 她再也不會回來`），窗口滑到「空格+字 / 字+空格」时整窗只剩 1 个可见字（「女孩」尾字「孩」、「前路/的路」尾字「路」） | 截图放大：29pt 圆环（IslandMinimal 特征）+ 进度环 + 居中单字；LRCLIB #39088562 同步歌词含空格行 |
+| D3 | 负一屏/桌面 systemSmall 小组件「暂无正在播放」（同刻主界面有歌词） | 主 App 写入 `UserDefaults(suiteName: MusicIslandConfig.appGroupID)` 后立即 `reloadTimelines`：①自签工具改写 App Group 名时，旧实现只读 Info.plist `ALTAppGroups`（通常只注入主 App，TodayWidget appex 读不到）→ App 与扩展写入/读取的 group 不一致；②`UserDefaults.set` 未 `synchronize()`，跨进程读取可能撞上未落盘旧值；③`publishWidgetIfNeeded` 只在 `lyrics != nil` 时写，歌词匹配前完全不落快照 | 用户截图 2/3/4；代码 `publishWidgetIfNeeded` 原文与 `TodayWidgetStore` 原文 |
+| D4 | 设置页「播放」分组核实 | `SettingsView` List 首组 header `Text("播放")` + 5 行（翻译/繁简/保活/车载/引导），代码存在且渲染顺序在偏移校准之上；截图 4 为向下滚动后的中段，故未入镜 | 代码走查；无需改动 |
+
+**需求条目**
+- U1 锁屏卡直接渲染（不包 TimelineView），恢复三行歌词 + 极细进度线 + 时间 + 弱化刷新键；无逐行歌词时明确空态：当前句「暂无歌词」+ 次行指引「打开 MusicIsland 匹配歌词」。
+- U2 灵动岛紧凑/极简态步进窗先剔除全部空白字符再切窗，每步都是满窗实字；极简态 2 字窗 10pt 加粗 + `fixedSize` 防截断成单字；无歌词窄窗显示「无词」（2 字窗）/「暂无歌词」（README 宽窗）。
+- U3 小组件 App Group 桥接加固：①候选 group 解析（Info `MusicIslandAppGroup` → **进程签名 entitlements** `com.apple.security.application-groups` 经 dlopen+dlsym 取 SecTask 符号读取——appex 直接引用该 API 会因 NS_EXTENSION_UNAVAILABLE 编译失败，见 CI #228；→ `ALTAppGroups` → 默认 group.com.lorence.musicisland）；②主 App 写快照逐候选镜像（UserDefaults + `synchronize()` + 容器 JSON 文件 `today-widget-snapshot.json`），以 `containerURL` 为可用判据；③扩展读取逐候选扫两条通道取 `updatedAt` 最新；④歌词未匹配/为空也落快照（hasLyrics=false，小组件显示歌名歌手 +「暂无歌词」）；⑤设置页诊断区新增「小组件桥接」行（写入时刻/groups/候选容器✓✗），便于下轮真机定位；⑥空态文案「轻点打开 MusicIsland 播放并刷新歌词」。
+- U4 版本 1.7.0 build 9（project.yml 3 处 + pbxproj 6 处）；静态自检契约更新；CI 出包；解包核验；吏部复核；7 票投票；更新 REGRESSION（J 节）/RELEASE-REVIEW（第三轮）/AUDIT（第六节）/README/预览 mock。
+
+**未做项**
+- iOS 27 `isDynamicIslandLimitedInWidth` 自适应仍因 CI 无 iOS 27 SDK 未编入（MUSICISLAND_IOS27_SDK 门控，固定 3 字/44pt 运行）——PENDING DEVICE。
+- 若自签工具完全剥离 App Group entitlement（容器完全不可用），系统层无跨进程共享通道，小组件只能显示明确空态；设置页「小组件桥接」行会直接暴露该情况，供用户回报。
