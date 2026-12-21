@@ -8,8 +8,8 @@
 //  只做色彩 / 字体 / 描边等「可序列化」的描述，具体装饰由 Widget 侧的 ThemeStyles 绘制。
 //
 
+import Darwin
 import Foundation
-import Security
 import SwiftUI
 
 // MARK: - 风格枚举
@@ -61,6 +61,7 @@ public struct IslandPalette {
     public let faint: Color
     /// 描边色（上/下），用于模拟玻璃高光与暗边
     public let strokeTop: Color
+    /// 描边色（上/下）
     public let strokeBottom: Color
     /// 圆角
     public let cornerRadius: CGFloat
@@ -136,16 +137,22 @@ public enum MusicIslandConfig {
     }()
 
     /// 读取本进程代码签名里的 App Group 列表（自签工具改写 group 名时以它为准）。
-    /// SecTaskCreateFromSelf / SecTaskCopyValueForEntitlements 为 Security.framework 公开 API，
-    /// 主 App 与 App Extension 均可调用（extension-safe）。
+    /// v1.7.2 修订：Security.framework 的 SecTaskCreateFromSelf / SecTaskCopyValueForEntitlements
+    /// 带 NS_EXTENSION_UNAVAILABLE 标注（APPLICATION_EXTENSION_API_ONLY=YES 的 appex 直接编译报 cannot find in scope，
+    /// 见 build 9 首次 CI #228）。改为 dlopen + dlsym 在运行时取同一组符号：符号在系统 Security.framework 里真实存在，
+    /// 主 App 与扩展都能调用；任何一步失败只返回 []，自动退回 Info 注入 / 默认 group，不影响编译与运行。
     private static func signedEntitlementGroups() -> [String] {
-        guard let task = SecTaskCreateFromSelf(nil) else { return [] }
+        typealias CreateFromSelfFn = @convention(c) (CFAllocator?) -> Unmanaged<CFTypeRef>?
+        typealias CopyEntitlementsFn = @convention(c) (CFTypeRef, CFString, UnsafeMutablePointer<Unmanaged<CFError>?>?) -> Unmanaged<CFTypeRef>?
+        guard let handle = dlopen("/System/Library/Frameworks/Security.framework/Security", RTLD_LAZY) else { return [] }
+        defer { dlclose(handle) }
+        guard let createSym = dlsym(handle, "SecTaskCreateFromSelf"),
+              let copySym = dlsym(handle, "SecTaskCopyValueForEntitlements") else { return [] }
+        let create = unsafeBitCast(createSym, to: CreateFromSelfFn.self)
+        let copy = unsafeBitCast(copySym, to: CopyEntitlementsFn.self)
+        guard let task = create(nil)?.takeRetainedValue() else { return [] }
         var error: Unmanaged<CFError>?
-        guard let raw = SecTaskCopyValueForEntitlements(
-            task,
-            "com.apple.security.application-groups" as CFString,
-            &error
-        ) else { return [] }
+        guard let raw = copy(task, "com.apple.security.application-groups" as CFString, &error) else { return [] }
         let value = raw.takeRetainedValue()
         if let groups = value as? [String] { return groups }
         if let array = value as? NSArray { return array.compactMap { $0 as? String } }
