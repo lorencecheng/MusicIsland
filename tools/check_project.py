@@ -590,8 +590,9 @@ def main():
         ("繁简映射覆盖 開/著 等缺失字",
          "開开" in read("Shared/LyricModels.swift") and "zhuKeepNext" in read("Shared/LyricModels.swift")
          and "ch == \"著\"" in read("Shared/LyricModels.swift")),
-        ("Live Activity 视图保留 TimelineView(context.date) 本地推导 + 系统 timer 互补",
-         "TimelineView(" in live_activity and "currentDateOverride: timeline.date" in live_activity
+        ("锁屏卡直接渲染（不得包 TimelineView，防锁屏空白）+ 系统 timer 互补；灵动岛仍用 TimelineView",
+         "LockScreenLyricsView(state: context.state)" in live_activity
+         and "TimelineView(" not in live_activity.split("dynamicIsland:")[0]
          and "TimelineView(" in expanded and "TimelineView(" in compact
          and "Text(timerInterval:" in lock and "ProgressView(timerInterval:" in lock),
         ("紧凑态 3 字步进窗 + 有限宽度（参数化，受限宽度压 2 字/30pt）",
@@ -639,10 +640,38 @@ def main():
          and 'Text("歌词匹配")' in settings and 'Text("诊断（开发者）")' in settings
          and "歌词源状态" not in settings and "缓存歌曲" not in settings
          and "已缓存 \\(coordinator.cachedSongCount) 首" in settings),
-        ("工程 build 号已升到 8（MARKETING_VERSION 保持 1.7.0）",
-         'CURRENT_PROJECT_VERSION: "8"' in read("project.yml")
-         and 'CURRENT_PROJECT_VERSION = "8";' in read("MusicIsland.xcodeproj/project.pbxproj")
+        ("工程 build 号已升到 9（MARKETING_VERSION 保持 1.7.0）",
+         'CURRENT_PROJECT_VERSION: "9"' in read("project.yml")
+         and 'CURRENT_PROJECT_VERSION = "9";' in read("MusicIsland.xcodeproj/project.pbxproj")
          and 'MARKETING_VERSION: "1.7.0"' in read("project.yml")),
+        # v1.7.2（build 9）真机 4 缺陷修复契约
+        ("锁屏空态文案明确（无逐行歌词时给指引，不留白卡）",
+         'return "暂无歌词"' in lock or 'currentDateOverride ?? Date()' in lock
+         and "打开 MusicIsland 匹配歌词" in lock
+         and 'hasSynced ? LyricTimeline.nextText' in lock),
+        ("灵动岛步进窗剔除空白字符（防「空格+字」窗口只剩单字）",
+         "filter { !$0.isWhitespace }" in read("MusicIslandLiveActivity/LyricTimeline.swift")
+         and 'limit <= 2 ? "无词" : "暂无歌词"' in read("MusicIslandLiveActivity/LyricTimeline.swift")),
+        ("极简态 2 字窗固定尺寸不截断（fixedSize + 10pt）",
+         "maxChars: 2" in compact and "fixedSize(horizontal: true, vertical: false)" in compact
+         and ".font(.system(size: 10, weight: .bold))" in compact),
+        ("小组件 App Group 候选解析（签名 entitlements 优先 + Info 注入 + 默认值）",
+         "appGroupCandidates" in read("Shared/IslandTheme.swift")
+         and "SecTaskCreateFromSelf" in read("Shared/IslandTheme.swift")
+         and "SecTaskCopyValueForEntitlements" in read("Shared/IslandTheme.swift")
+         and "com.apple.security.application-groups" in read("Shared/IslandTheme.swift")),
+        ("TodayWidgetStore 多候选镜像写 + 扫描读最新（UserDefaults + 容器文件 + synchronize）",
+         "candidateGroupIDs" in read("Shared/WidgetSnapshot.swift")
+         and "today-widget-snapshot.json" in read("Shared/WidgetSnapshot.swift")
+         and "defaults.synchronize()" in read("Shared/WidgetSnapshot.swift")
+         and "candidate.updatedAt > best!.updatedAt" in read("Shared/WidgetSnapshot.swift")
+         and "bridgeDiagnostic()" in read("Shared/WidgetSnapshot.swift")),
+        ("主 App 小组件发布不依赖歌词已匹配（nil 也落快照）+ 桥接诊断上屏",
+         "publishWidgetIfNeeded(snapshot: snapshot, lyrics: lyrics, now: Date())" in coord
+         and "private func publishWidgetIfNeeded(snapshot: TrackSnapshot, lyrics: SyncedLyrics?, now: Date)" in coord
+         and "let writtenGroups = TodayWidgetStore.save(widgetSnapshot)" in coord
+         and "widgetBridgeStatus" in coord and "widgetBridgeStatus" in settings
+         and "小组件桥接：" in settings),
     ]
     j_failed = [name for name, okk in j_checks if not okk]
     if j_failed:
