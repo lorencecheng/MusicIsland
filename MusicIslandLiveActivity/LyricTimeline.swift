@@ -150,19 +150,23 @@ enum LyricTimeline {
         at now: Date,
         maxChars: Int = 7
     ) -> String {
-        guard state.hasSyncedLyrics else { return "暂无歌词" }
+        let limit = max(1, maxChars)
+        guard state.hasSyncedLyrics else { return limit <= 2 ? "无词" : "暂无歌词" }
         guard let line = current(state: state, at: now) else { return "♪" }
-        let text = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // v1.7.2 真机缺陷修复：歌词行里的空格/全角空格只是断句停顿，旧实现把它当字符计入步进窗口，
+        // 窗口滑到「空格 + 字」时整窗只剩 1 个可见字（build-212 灵动岛极简态只显示「孩」「路」）。
+        // 先剔除全部空白字符再切窗，保证每一步都是满窗实字；窗口尺寸/步进节奏保持 0.9s/字不变。
+        let text = String(line.text.filter { !$0.isWhitespace })
         guard !text.isEmpty else { return "♪" }
         let chars = Array(text)
-        guard chars.count > maxChars else { return text }
+        guard chars.count > limit else { return text }
         guard let index = currentWindowIndex(state: state, at: now) else {
-            return String(chars.prefix(maxChars))
+            return String(chars.prefix(limit))
         }
         let start = state.lineStartDate(index: index)
         let step = max(0, Int(now.timeIntervalSince(start) / 0.9))
-        let span = chars.count - maxChars + 1
+        let span = chars.count - limit + 1
         let offset = span > 0 ? step % span : 0
-        return String(chars[offset..<(offset + maxChars)])
+        return String(chars[offset..<(offset + limit)])
     }
 }
