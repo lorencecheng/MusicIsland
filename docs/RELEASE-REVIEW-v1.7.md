@@ -217,6 +217,7 @@
 - 解包核验（丞相独立复核 + 吏部复核一致）：主 App `com.lorence.musicisland`、`MusicIslandLiveActivity.appex`、`MusicIslandTodayWidget.appex` 均 **1.7.0 / 9**，PlugIns 两 appex 齐全，未签名（无 `_CodeSignature` / `embedded.mobileprovision`）。
 - 推送回读：首轮 12 文件全部 YES（blob sha 见 `MusicIsland-CI-IPA-VERIFY-v1.7.2-build9.md`）；第二轮 2 文件 YES（IslandTheme 3d3b5f5c…、check_project 49a04347…）；文档批随后推送触发最终 run，App 代码与 build-232 一致、IPA 功能等价。
 - 预览：本地 preview.html 极简态 mock 改为 2 字 10pt + 遮罩 0.46 + 新说明，重渲染并同步 `ui-preview/v17/`（含 v17-island-minimal.png 等 14 项）；preview.html 远端残版仍按用户指示不处理。
+- 文档批 CI 备注：7 文件文档批（含吏部 M1/M5 整改）推送后 run #239 因 GitHub 托管 runner 容量未领取（`The job was not acquired by Runner of type hosted`，未 checkout/未跑自检/未进入 xcodebuild，非代码或契约失败）；候选 IPA 仍以代码冻结的 build-232 为准，后续以文档批干净 run 作为记录收尾（App 代码未变，IPA 功能等价）。
 
 ## 十五、第三轮发布投票（7 票：丞相 2 + 礼/工/兵/吏/户各 1；同意 ≥4 通过）
 
